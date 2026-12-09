@@ -1,0 +1,271 @@
+import { z } from "zod";
+import {
+  COMPETITION_RULES,
+  DEFAULT_STATION_SETTINGS,
+} from "../../lib/business-rules";
+import {
+  issueTicketToolInputSchema,
+  waitEstimateSchema,
+} from "../../lib/contracts/agents";
+import {
+  operatingHoursSchema,
+  queueSummarySchema,
+  type QueueSummary,
+} from "../../lib/contracts/queue";
+import type { LlmProvider } from "../../lib/llm/provider";
+import { runAgent, type RuntimeTool } from "../../lib/llm/runtime";
+
+const stationInput = issueTicketToolInputSchema;
+const estimateInput = z.strictObject({
+  stationId: stationInput.shape.stationId,
+  peopleAhead: z.number().int().nonnegative(),
+});
+const availabilitySchema = z.array(
+  z.strictObject({
+    from: z.iso.datetime(),
+    until: z.iso.datetime(),
+  }),
+);
+
+export type Availability = z.infer<typeof availabilitySchema>;
+export type WaitEstimate = z.infer<typeof waitEstimateSchema>;
+
+export interface PersonalReadTools {
+  getQueueStatus(stationId: string): Promise<QueueSummary>;
+  getStationHours(
+    stationId: string,
+  ): Promise<typeof DEFAULT_STATION_SETTINGS.operatingHours>;
+  estimateWait(stationId: string, peopleAhead: number): Promise<WaitEstimate>;
+}
+
+export interface IssueProposal {
+  action: "issue_ticket";
+  parameters: { stationId: string };
+  createdAt: string;
+  expiresAt: string;
+  requiresHumanConfirmation: true;
+}
+
+export interface Consultation {
+  advice: string;
+  warnings: string[];
+  estimatedCallAt: string | null;
+  estimate: WaitEstimate;
+  suggestedWindow: { from: string; until: string } | null;
+  issueProposal: IssueProposal | null;
+  aiStatus: "completed" | "unavailable" | "not_configured";
+  queueAsOf: string;
+}
+
+/** Read and plan from trusted tool results. Model prose cannot authorize issuance. */
+export async function consultPersonalAgent(input: {
+  stationId: string;
+  availability: Availability;
+  wantsTicket: boolean;
+  now: Date;
+  readTools: PersonalReadTools;
+  provider?: LlmProvider;
+  model?: string;
+}): Promise<Consultation> {
+  stationInput.parse({ stationId: input.stationId });
+  availabilitySchema.parse(input.availability);
+  const queue = queueSummarySchema.parse(
+    await input.readTools.getQueueStatus(input.stationId),
+  );
+  const hours = operatingHoursSchema.parse(
+    await input.readTools.getStationHours(input.stationId),
+  );
+  const estimate = waitEstimateSchema.parse(
+    await input.readTools.estimateWait(input.stationId, queue.waitingCount),
+  );
+  const nowMs = input.now.getTime();
+  const local = new Intl.DateTimeFormat("en-CA", {
+    timeZone: COMPETITION_RULES.station.timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  })
+    .formatToParts(input.now)
+    .reduce<Record<string, string>>((parts, part) => {
+      parts[part.type] = part.value;
+      return parts;
+    }, {});
+  const localMinutes = Number(local.hour) * 60 + Number(local.minute);
+  const localSeconds = localMinutes * 60 + Number(local.second);
+  const openMinutes = 14 * 60;
+  const closeMinutes = 17 * 60;
+  const queueFresh = Math.abs(nowMs - Date.parse(queue.updatedAt)) <= 30_000;
+  const estimateFresh = Math.abs(nowMs - Date.parse(estimate.asOf)) <= 30_000;
+  const isOpen =
+    queue.operatingStatus === "open" &&
+    localMinutes >= openMinutes &&
+    localMinutes < closeMinutes;
+  const closingAt = new Date(nowMs + (closeMinutes * 60 - localSeconds) * 1000);
+  const callAt =
+    estimate.minutes === null
+      ? null
+      : new Date(nowMs + estimate.minutes * 60_000);
+  const canFinishBeforeClose =
+    callAt !== null && callAt.getTime() + 2 * 60_000 < closingAt.getTime();
+  const suggestedWindow =
+    input.availability.find((window) => {
+      const from = Date.parse(window.from);
+      const until = Date.parse(window.until);
+      return (
+        Number.isFinite(from) &&
+        Number.isFinite(until) &&
+        from <= until &&
+        callAt !== null &&
+        from <= callAt.getTime() &&
+        until >= callAt.getTime() &&
+        until > nowMs &&
+        new Intl.DateTimeFormat("en-CA", {
+          timeZone: COMPETITION_RULES.station.timezone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date(from)) ===
+          `${local.year}-${local.month}-${local.day}`
+      );
+    }) ?? null;
+  const warnings: string[] = [];
+  const correctOperatingDay =
+    queue.stationId === input.stationId &&
+    queue.operatingDate === `${local.year}-${local.month}-${local.day}`;
+  if (!correctOperatingDay)
+    warnings.push(
+      "Queue data is for a different station or operating date; refresh before confirming.",
+    );
+  if (!isOpen)
+    warnings.push(
+      "Station is closed or paused; tickets are available only 14:00–17:00 Kuala Lumpur time.",
+    );
+  if (!queueFresh || !estimateFresh)
+    warnings.push(
+      "Queue information is stale; refresh before confirming a ticket.",
+    );
+  if (!canFinishBeforeClose && isOpen)
+    warnings.push(
+      "Service before 17:00 is unlikely; unfinished tickets expire at closing and do not carry over.",
+    );
+  if (callAt && !suggestedWindow)
+    warnings.push(
+      "The estimated call time does not fit a supplied availability window. No slot is reserved.",
+    );
+  if (estimate.basis !== "recent_service")
+    warnings.push(
+      "Wait uses an assumed service duration, so timing is uncertain.",
+    );
+  const mayPropose =
+    input.wantsTicket &&
+    correctOperatingDay &&
+    isOpen &&
+    queueFresh &&
+    estimateFresh &&
+    canFinishBeforeClose &&
+    suggestedWindow !== null;
+  const issueProposal: IssueProposal | null = mayPropose
+    ? {
+        action: "issue_ticket",
+        parameters: { stationId: input.stationId },
+        createdAt: input.now.toISOString(),
+        expiresAt: new Date(
+          Math.min(
+            nowMs + COMPETITION_RULES.approval.ttlSeconds * 1000,
+            closingAt.getTime(),
+          ),
+        ).toISOString(),
+        requiresHumanConfirmation: true,
+      }
+    : null;
+  let aiStatus: Consultation["aiStatus"] = "not_configured";
+  let modelText = "";
+  if (input.provider && input.model) {
+    const tools: RuntimeTool[] = [
+      {
+        name: "get_queue_status",
+        description: "Read current aggregate queue status",
+        inputSchema: stationInput,
+        execute: async ({ stationId }: z.infer<typeof stationInput>) =>
+          input.readTools.getQueueStatus(stationId),
+      },
+      {
+        name: "get_station_hours",
+        description: "Read fixed station hours",
+        inputSchema: stationInput,
+        execute: async ({ stationId }: z.infer<typeof stationInput>) =>
+          input.readTools.getStationHours(stationId),
+      },
+      {
+        name: "estimate_wait",
+        description: "Read a labelled wait estimate",
+        inputSchema: estimateInput,
+        execute: async ({
+          stationId,
+          peopleAhead,
+        }: z.infer<typeof estimateInput>) =>
+          input.readTools.estimateWait(stationId, peopleAhead),
+      },
+    ];
+    const result = await runAgent({
+      provider: input.provider,
+      model: input.model,
+      tools,
+      messages: [
+        {
+          role: "system",
+          content:
+            "Explain parcel queue information briefly. Never promise an exact wait or reservation. You cannot issue tickets. Do not ask for private credentials or approval handles.",
+        },
+        {
+          role: "user",
+          content: `Explain this synthetic parcel queue snapshot: ${JSON.stringify({ queue, estimate, hours })}. Availability matching is handled locally and is not sent to the model.`,
+        },
+      ],
+    });
+    aiStatus = result.status === "completed" ? "completed" : "unavailable";
+    if (aiStatus === "completed") modelText = result.text;
+  }
+  const deterministic = issueProposal
+    ? "A ticket can be requested now after you review and explicitly confirm the exact action. This does not reserve a pickup time."
+    : "No ticket request is prepared. Check the warnings and refresh the queue or choose another valid operating day.";
+  return {
+    advice: [modelText, deterministic].filter(Boolean).join("\n"),
+    warnings,
+    estimatedCallAt: callAt?.toISOString() ?? null,
+    estimate,
+    suggestedWindow,
+    issueProposal,
+    aiStatus,
+    queueAsOf: queue.updatedAt,
+  };
+}
+
+/** This seam must be supplied by M1's server endpoint; no mock/local write is provided. */
+export interface ApprovedIssueService {
+  issueAfterConfirmation(proposal: IssueProposal): Promise<void>;
+}
+
+export async function submitConfirmedProposal(input: {
+  proposal: IssueProposal;
+  confirmed: boolean;
+  now: Date;
+  service: ApprovedIssueService;
+}): Promise<void> {
+  if (!input.confirmed)
+    throw new Error("Explicit human confirmation is required");
+  stationInput.parse(input.proposal.parameters);
+  if (
+    input.proposal.action !== "issue_ticket" ||
+    !input.proposal.requiresHumanConfirmation ||
+    input.now.getTime() >= Date.parse(input.proposal.expiresAt) ||
+    input.now.getTime() < Date.parse(input.proposal.createdAt)
+  ) {
+    throw new Error("Ticket proposal is invalid or expired");
+  }
+  await input.service.issueAfterConfirmation(input.proposal);
+}
