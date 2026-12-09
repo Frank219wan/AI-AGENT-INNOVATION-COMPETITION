@@ -1,6 +1,6 @@
 # Private ticket token and idempotent replay design
 
-**Status: proposed for M1/M2 security review.** This design implements the competition policy in [BUSINESS_RULES.md](BUSINESS_RULES.md) without storing plaintext ticket tokens. It is not a deployed service or database migration.
+**Status: proposed for M1/M2 security review.** This design implements the competition policy in [BUSINESS_RULES.md](BUSINESS_RULES.md) without storing plaintext ticket tokens. Phase 1A includes isolated token primitives, SQL migrations and local database tests, but no deployed service or live issuance route. M1/M2 security approval remains required.
 
 ## Threat and ownership model
 
@@ -8,12 +8,12 @@ A private ticket link is a bearer credential: anyone holding it can read that ti
 
 ## Generation and storage
 
-1. Before any ticket issue, bootstrap a server-generated 32-byte browser credential from a CSPRNG. Set an `HttpOnly`, production-`Secure`, `SameSite` cookie with a 30-day TTL. The current API contract needs a small bootstrap/readiness route so the client can confirm the cookie is present before `POST /api/tickets`; its exact path and `SameSite` mode require M1/M2 review. Use a host-only cookie with `Path=/` in production. Store `SHA-256(credential)` as a 32-byte digest. Do not rotate while an active ticket is associated with the presented credential.
+1. Before any ticket issue, bootstrap a server-generated 32-byte browser credential from a CSPRNG. Set an `HttpOnly`, production-`Secure`, `SameSite` cookie with a 30-day TTL. Phase 1A proposes and implements `POST /api/browser-session` with a same-origin `Origin` check so the client can confirm the cookie is present before `POST /api/tickets`. Its path and `SameSite=Strict` mode still require M1/M2 contract review. Use a host-only cookie with `Path=/` in production. Store `SHA-256(credential)` as a 32-byte digest. Do not rotate while an active ticket is associated with the presented credential.
 2. Generate each ticket ID using a CSPRNG UUIDv4 (122 random bits). The database enforces UUID uniqueness. This UUID is not a public ticket number and is never used alone as an access credential.
 3. Generate a 32-byte versioned server-only HMAC key. For active key version `v1`, derive `mac = HMAC-SHA256(key_v1, domain || version || station_uuid || ticket_uuid)`, where `domain` is a fixed length-delimited byte string such as `ParcelFlowAI:private-ticket:v1` and UUIDs are encoded as 16-byte values. Construct the token as `pt1.v1.<base64url(mac)>` without padding. The domain and version prevent accidental reuse with other HMAC purposes. A new random ticket ID gives a distinct token without storing plaintext.
 4. Store `SHA-256(UTF8(token))` as `token_digest` and `v1` as `token_key_version` with the ticket. Index the digest uniquely. Store no plaintext token, browser credential, or signing key in PostgreSQL. The response may contain the token and private link only for the authorized browser.
 
-The existing schema proposal needs `token_key_version` and a composite idempotency ownership/payload record. M1 owns the migration; M2 reviews Agent integration and this security design. This document does not apply one.
+Phase 1A migrations add `token_key_version` and a composite idempotency ownership/payload record in the backend branch only. M1 owns the migration; M2 reviews Agent integration and this security design. No external database has been changed.
 
 ## Verification and replay
 

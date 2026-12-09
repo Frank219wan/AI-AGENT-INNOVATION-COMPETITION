@@ -23,7 +23,7 @@ issue() {
   local browser_hex token_hex
   browser_hex="$(printf '%064x' "$n")"
   token_hex="$(printf '%064x' "$((n + 10000))")"
-  docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc     "select public.issue_ticket_atomic('00000000-0000-4000-8000-000000000001',decode('$browser_hex','hex'),'parallel-issue-$n',decode(repeat('ab',32),'hex'),gen_random_uuid(),decode('$token_hex','hex'),'v1')" 
+  docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc "select public.issue_ticket_atomic('00000000-0000-4000-8000-000000000001',decode('$browser_hex','hex'),'parallel-issue-$n',decode(repeat('ab',32),'hex'),gen_random_uuid(),decode('$token_hex','hex'),'v1')"
 }
 
 parallel_issues() {
