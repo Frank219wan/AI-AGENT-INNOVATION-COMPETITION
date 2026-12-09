@@ -10,7 +10,7 @@ export const mockQueueSummary: QueueSummary = {
   currentlyCalled: "A018",
   waitingCount: 5,
   announcement: null,
-  updatedAt: "2026-12-09T09:00:00.000Z",
+  updatedAt: "2026-12-09T07:00:00.000Z",
   version: 1,
 };
 export const mockTicket: TicketView = {
@@ -19,6 +19,6 @@ export const mockTicket: TicketView = {
   status: "waiting",
   peopleAhead: 4,
   calledAt: null,
-  updatedAt: "2026-12-09T09:00:00.000Z",
+  updatedAt: "2026-12-09T07:00:00.000Z",
   operatingDate: "2026-12-09",
 };
