@@ -1,0 +1,54 @@
+name: Feature task
+description: Plan a bounded ParcelFlow AI feature or workstream.
+title: "[Feature] "
+labels: []
+body:
+  - type: input
+    id: objective
+    attributes:
+      label: Objective
+      description: State the outcome this task should achieve.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Name the included work and module boundary.
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: Deliverables
+      description: List code, documentation, fixtures, or evidence to hand off.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: List contracts, decisions, or other members' work needed first.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Use observable behavior and actual test evidence.
+    validations:
+      required: true
+  - type: input
+    id: target_date
+    attributes:
+      label: Target Date
+      placeholder: YYYY-MM-DD
+    validations:
+      required: true
+  - type: input
+    id: member
+    attributes:
+      label: Assigned Member
+      placeholder: M1–M6 and role; set GitHub Assignee only after access is accepted
+    validations:
+      required: true
