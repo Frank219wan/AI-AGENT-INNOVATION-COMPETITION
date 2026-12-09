@@ -18,7 +18,7 @@ Read `docs/BUSINESS_RULES.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_
 - Agent writes require a fresh human approval tied to the exact action payload. Never allow an LLM to forge approval or use a service-role key.
 - Preserve the error envelope and HTTP semantics in `docs/API_CONTRACT.md`.
 - Use feature branches and PRs; avoid unrelated edits in another member's module.
-- Commit and push progress on your assigned branch, open a PR when ready, and inform M1 for integration. Routine PRs need passing CI and M1 coordination; they do not need mandatory peer approval once branch protection reflects the team policy. Database, authentication, security, shared API contracts and Agent write permissions still need appropriate human review before merging. Never push directly to `main` or merge without M1 coordination.
+- Commit and push progress on your assigned branch, open a PR when ready, and inform M1 for integration. GitHub requires zero approving reviews, but every PR still needs passing CI and M1 integration coordination. Routine changes may merge after M1 inspection. Database migrations, authentication, token/security, transaction consistency, shared API contracts, Agent write permissions and human approval mechanisms need independent review by a relevant teammate other than the author. Record the reviewer, reviewed commit SHA, findings and resolution in the PR; changes after review require renewed inspection. M1 verifies this evidence before merging. Never push directly to `main` or merge without M1 coordination. GitHub's review setting does not change application-level human approval requirements.
 
 ## Verification
 

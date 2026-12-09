@@ -2,9 +2,9 @@
 # Add M3 @yuanxiaoyu779, M4 @Yasmin-001, and M6 @rahmaabdesslem5-debug
 # only after their existing Write invitations are accepted and access is verified.
 # CODEOWNERS identifies reviewers; it does not grant path-level write access.
-# Routine PRs need CI and M1 integration coordination, not a mandatory peer approval.
+# GitHub requires zero approving reviews; these owners are advisory review requests.
 # Database, authentication, security, shared contracts and Agent write permissions
-# still require the relevant human reviewers before M1 merges.
+# still require independent human review, confirmed by M1 before merging.
 
 /.github/CODEOWNERS @Frank219wan
 /src/modules/queue/ @Frank219wan
