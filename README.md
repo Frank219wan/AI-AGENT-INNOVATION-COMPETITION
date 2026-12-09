@@ -1,6 +1,6 @@
 # ParcelFlow AI
 
-Foundation for a six-person hackathon prototype: one parcel station, one shared queue, a student collection agent, and a staff operations agent. The Phase 1A backend branch adds versioned SQL migrations, a browser-session bootstrap, read adapters, and isolated atomic-issuance/token primitives. Live issuance remains blocked pending M1/M2 security review; staff actions, Supabase Auth integration, Realtime and Agent behavior are **not implemented**.
+Foundation for a six-person hackathon prototype: one parcel station, one shared queue, a student collection agent, and a staff operations agent. Business Rules v1.1 fixes daily operation at 14:00–17:00 Asia/Kuala_Lumpur and expires unfinished tickets at closing. The Phase 1A backend branch adds versioned SQL migrations, a browser-session bootstrap, read adapters, and isolated atomic-issuance/token primitives. Live issuance remains blocked pending M1/M2 security review; staff actions, Supabase Auth integration, Realtime and Agent behavior are **not implemented**.
 
 ## Start locally
 

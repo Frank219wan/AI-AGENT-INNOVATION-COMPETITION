@@ -42,7 +42,7 @@ const fingerprint = issueRequestFingerprint(stationId);
 const idempotencyKey = "integration-token-roundtrip-1";
 const issue = JSON.parse(
   sql(
-    `select public.issue_ticket_atomic('${stationId}',decode('${browserDigest.toString("hex")}','hex'),'${idempotencyKey}',decode('${fingerprint.toString("hex")}','hex'),'${ticketId}',decode('${digest.toString("hex")}','hex'),'v1')`,
+    `select private.issue_ticket_at('${stationId}',decode('${browserDigest.toString("hex")}','hex'),'${idempotencyKey}',decode('${fingerprint.toString("hex")}','hex'),'${ticketId}',decode('${digest.toString("hex")}','hex'),'v1','2030-12-15 06:00:00+00')`,
   ),
 );
 if (
@@ -70,7 +70,7 @@ if (
 }
 const replay = JSON.parse(
   sql(
-    `select public.issue_ticket_atomic('${stationId}',decode('${browserDigest.toString("hex")}','hex'),'${idempotencyKey}',decode('${fingerprint.toString("hex")}','hex'),'${newTicketId()}',decode(repeat('ff',32),'hex'),'v1')`,
+    `select private.issue_ticket_at('${stationId}',decode('${browserDigest.toString("hex")}','hex'),'${idempotencyKey}',decode('${fingerprint.toString("hex")}','hex'),'${newTicketId()}',decode(repeat('ff',32),'hex'),'v1','2030-12-15 06:00:00+00')`,
   ),
 );
 const recoveredToken = deriveTicketToken(
