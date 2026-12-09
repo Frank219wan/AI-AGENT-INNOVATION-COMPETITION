@@ -27,6 +27,6 @@ The source documents are in the repository root. The competition handbook govern
 
 ## Git workflow
 
-Use the existing branches in [team ownership](docs/TEAM_RESPONSIBILITIES.md): M1 `feature/m2-queue-api`, M2 `feature/m1-personal-agent`, and M3–M6 their matching prefixes. The first two prefixes are historical. PRs should identify the owner, linked acceptance criterion, changed contract, test evidence, and any unresolved rule. Shared contracts require M1 and the affected module owner review; M2 also reviews LLM/Agent contracts. M1 owns database migrations; M6 reviews CI/deployment. Never commit `.env.local`, real parcel records, API keys, or personal information.
+Use the existing branches in [team ownership](docs/TEAM_RESPONSIBILITIES.md): M1 `feature/m2-queue-api`, M2 `feature/m1-personal-agent`, and M3–M6 their matching prefixes. The first two prefixes are historical. Push progress to your assigned branch and open a PR when ready; include the owner, linked acceptance criterion, changed contract, actual test evidence, and unresolved rules, then inform M1 for integration. Routine PRs need passing CI and M1 coordination without mandatory peer approval once branch protection is updated. Database, authentication, security, shared API contracts and Agent write permissions still require appropriate human review; M6 reviews CI/deployment. Do not push directly to `main` or merge without coordination. Never commit `.env.local`, real parcel records, API keys, or personal information.
 
 No deployment or external database change is part of this initialization.
