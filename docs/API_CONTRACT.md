@@ -1,6 +1,6 @@
 # HTTP and Agent tool contract v1.0
 
-This is the development target under [BUSINESS_RULES.md](BUSINESS_RULES.md), not a claim that endpoints exist. The only implemented route today is `GET /api/health`. Zod schemas and inferred types live in `src/lib/contracts`; frozen constants live in `src/lib/business-rules.ts`. Evolve docs and code in the same PR with M1/M2 review. Timestamps are ISO 8601 UTC; `operatingDate` is a local `Asia/Kuala_Lumpur` date. Mutating routes use JSON, server validation, and an `Idempotency-Key` header (16–128 characters) where a command can be retried. Never send a service-role key to a browser.
+This is the development target under [BUSINESS_RULES.md](BUSINESS_RULES.md), not a claim that endpoints exist. The only implemented route today is `GET /api/health`. Zod schemas and inferred types live in `src/lib/contracts`; frozen constants live in `src/lib/business-rules.ts`. Evolve docs and code in the same PR with M1 and affected module-owner review; M2 also reviews shared LLM/Agent contracts. Timestamps are ISO 8601 UTC; `operatingDate` is a local `Asia/Kuala_Lumpur` date. Mutating routes use JSON, server validation, and an `Idempotency-Key` header (16–128 characters) where a command can be retried. Never send a service-role key to a browser.
 
 ## HTTP conventions
 

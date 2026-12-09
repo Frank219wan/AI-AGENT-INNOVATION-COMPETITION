@@ -13,7 +13,7 @@ A private ticket link is a bearer credential: anyone holding it can read that ti
 3. Generate a 32-byte versioned server-only HMAC key. For active key version `v1`, derive `mac = HMAC-SHA256(key_v1, domain || version || station_uuid || ticket_uuid)`, where `domain` is a fixed length-delimited byte string such as `ParcelFlowAI:private-ticket:v1` and UUIDs are encoded as 16-byte values. Construct the token as `pt1.v1.<base64url(mac)>` without padding. The domain and version prevent accidental reuse with other HMAC purposes. A new random ticket ID gives a distinct token without storing plaintext.
 4. Store `SHA-256(UTF8(token))` as `token_digest` and `v1` as `token_key_version` with the ticket. Index the digest uniquely. Store no plaintext token, browser credential, or signing key in PostgreSQL. The response may contain the token and private link only for the authorized browser.
 
-The existing schema proposal needs `token_key_version` and a composite idempotency ownership/payload record. M2 owns the migration; this document does not apply one.
+The existing schema proposal needs `token_key_version` and a composite idempotency ownership/payload record. M1 owns the migration; M2 reviews Agent integration and this security design. This document does not apply one.
 
 ## Verification and replay
 

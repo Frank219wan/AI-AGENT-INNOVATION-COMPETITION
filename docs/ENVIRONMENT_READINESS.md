@@ -19,8 +19,8 @@ For planned rotation, add a new server-only key variable for the next version wh
 
 1. Copy `.env.example` to `.env.local` and fill only values authorized for the local development project. The tracked template remains blank for all secrets.
 2. Confirm the file is ignored by Git (`git check-ignore .env.local`) and that no credential value appears in code, PRs, CI output, synthetic fixtures, or screenshots.
-3. Before M2's live work, verify Supabase Auth, RLS, and server/client separation against an approved non-production project. The presence of variables alone does not prove this.
-4. Before M1's paid model test, verify provider/model, approved API spending, and the explicit `--live --authorize-paid-api` smoke-test gate in [LLM_SMOKE_TEST.md](LLM_SMOKE_TEST.md).
+3. Before M1's live backend work, verify Supabase Auth, RLS, and server/client separation against an approved non-production project. The presence of variables alone does not prove this.
+4. Before M2's paid model test, verify provider/model, approved API spending, and the explicit `--live --authorize-paid-api` smoke-test gate in [LLM_SMOKE_TEST.md](LLM_SMOKE_TEST.md).
 5. Before live ticket services, M1/M2 review [TICKET_TOKEN_SECURITY.md](TICKET_TOKEN_SECURITY.md) and [RATE_LIMITING.md](RATE_LIMITING.md). Do not generate production signing keys in source control.
 
 The public key is intentionally browser-safe; database protection depends on correct RLS and server authorization. The service-role key and HMAC keys are server-only. Synthetic mock work and the offline smoke test need none of these values.
