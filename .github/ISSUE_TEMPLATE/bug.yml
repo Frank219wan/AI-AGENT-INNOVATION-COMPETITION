@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible problem using synthetic data.
+title: "[Bug] "
+labels: []
+body:
+  - type: input
+    id: objective
+    attributes:
+      label: Objective
+      description: State the behavior that needs repair.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and reproduction
+      description: Give steps, expected behavior, actual behavior, and affected module.
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: Deliverables
+      description: Describe the fix and regression evidence required.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Note environment, API, or unresolved rule dependencies.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: State how the fix will be verified.
+    validations:
+      required: true
+  - type: input
+    id: target_date
+    attributes:
+      label: Target Date
+      placeholder: YYYY-MM-DD
+    validations:
+      required: true
+  - type: input
+    id: member
+    attributes:
+      label: Assigned Member
+      placeholder: M1–M6 and role; set GitHub Assignee only after access is accepted
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Paste safe logs, test output, or synthetic screenshots. Never include secrets or personal data.
