@@ -23,21 +23,20 @@ export interface WeeklyHours {
 
 export interface ConfigurableStationSettings {
   name: string;
-  operatingHours: WeeklyHours;
 }
 
 export const DEFAULT_STATION_SETTINGS = {
   name: "Demo Parcel Station",
   operatingHours: {
-    monday: [{ open: "10:00", close: "18:00" }],
-    tuesday: [{ open: "10:00", close: "18:00" }],
-    wednesday: [{ open: "10:00", close: "18:00" }],
-    thursday: [{ open: "10:00", close: "18:00" }],
-    friday: [{ open: "10:00", close: "18:00" }],
-    saturday: [{ open: "10:00", close: "18:00" }],
-    sunday: [{ open: "10:00", close: "18:00" }],
+    monday: [{ open: "14:00", close: "17:00" }],
+    tuesday: [{ open: "14:00", close: "17:00" }],
+    wednesday: [{ open: "14:00", close: "17:00" }],
+    thursday: [{ open: "14:00", close: "17:00" }],
+    friday: [{ open: "14:00", close: "17:00" }],
+    saturday: [{ open: "14:00", close: "17:00" }],
+    sunday: [{ open: "14:00", close: "17:00" }],
   },
-} satisfies ConfigurableStationSettings;
+} satisfies { name: string; operatingHours: WeeklyHours };
 
 export const COMPETITION_RULES = {
   station: {
@@ -48,19 +47,24 @@ export const COMPETITION_RULES = {
     operatingDateRollover: "local_midnight",
     dailyPrefix: "A",
     minimumNumberDigits: 3,
-    previousDayQueueMustDrain: true,
-    closingAllowsQueueProcessing: true,
+    noCrossDayCarryover: true,
+    openingTime: "14:00",
+    closingTime: "17:00",
+    expireUnfinishedAtClosing: true,
+    historicalTicketsRetained: true,
   },
   queue: {
     discipline: "fifo",
     activeStatuses: ["waiting", "called"],
-    terminalStatuses: ["cancelled", "skipped", "completed"],
+    terminalStatuses: ["cancelled", "skipped", "completed", "expired"],
     allowedTransitions: [
       { from: "waiting", action: "call_next", to: "called" },
       { from: "waiting", action: "cancel", to: "cancelled" },
       { from: "called", action: "recall", to: "called" },
       { from: "called", action: "complete", to: "completed" },
       { from: "called", action: "skip", to: "skipped" },
+      { from: "waiting", action: "expire", to: "expired" },
+      { from: "called", action: "expire", to: "expired" },
     ],
     automaticSkip: false,
     recallResetsNoShowTimer: false,

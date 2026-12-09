@@ -17,6 +17,13 @@ describe("synthetic contract fixtures", () => {
       mockQueueSummary,
     );
     expect(ticketViewSchema.parse(mockTicket)).toEqual(mockTicket);
+    expect(
+      ticketViewSchema.safeParse({
+        ...mockTicket,
+        status: "expired",
+        peopleAhead: null,
+      }).success,
+    ).toBe(true);
   });
 
   it("rejects browser credentials supplied in issue JSON", () => {
@@ -44,6 +51,12 @@ describe("synthetic contract fixtures", () => {
       stationSettingsPatchSchema.safeParse({
         expectedVersion: 1,
         noShowTimeoutSeconds: 60,
+      }).success,
+    ).toBe(false);
+    expect(
+      stationSettingsPatchSchema.safeParse({
+        expectedVersion: 1,
+        operatingHours: { monday: [{ open: "10:00", close: "18:00" }] },
       }).success,
     ).toBe(false);
   });

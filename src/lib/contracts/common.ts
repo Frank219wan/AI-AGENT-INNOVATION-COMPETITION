@@ -6,6 +6,7 @@ export const ticketStatusSchema = z.enum([
   "completed",
   "skipped",
   "cancelled",
+  "expired",
 ]);
 export type TicketStatus = z.infer<typeof ticketStatusSchema>;
 export const errorCodeSchema = z.enum([
