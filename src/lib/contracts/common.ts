@@ -17,6 +17,8 @@ export const errorCodeSchema = z.enum([
   "RATE_LIMITED",
   "STATION_CLOSED",
   "ISSUANCE_PAUSED",
+  "APPROVAL_REQUIRED",
+  "APPROVAL_EXPIRED",
   "UPSTREAM_UNAVAILABLE",
   "INTERNAL_ERROR",
 ]);

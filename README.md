@@ -14,10 +14,11 @@ Foundation for a six-person hackathon prototype: one parcel station, one shared 
 ## Read before coding
 
 - [Product requirements](docs/PRD.md) and [acceptance criteria](docs/ACCEPTANCE_CRITERIA.md)
+- [Frozen competition business rules](docs/BUSINESS_RULES.md) and [typed policy defaults](src/lib/business-rules.ts)
 - [Architecture](docs/ARCHITECTURE.md), [API contract](docs/API_CONTRACT.md), and [database schema](docs/DATABASE_SCHEMA.md)
 - [Team ownership](docs/TEAM_RESPONSIBILITIES.md), [development plan](docs/DEVELOPMENT_PLAN.md), and [Codex instructions](AGENTS.md)
 
-The source documents are in the repository root. The competition handbook governs submission requirements; the newer bilingual plan proposes the competition MVP; the original PRD provides queue rules. Unresolved rules are listed in `docs/PRD.md` and must be decided before pilot behavior is finalized.
+The source documents are in the repository root. The competition handbook governs submission requirements; the newer bilingual plan proposes the competition MVP; the original PRD provides queue requirements. The team leader's B1–B10 development decisions are frozen in `docs/BUSINESS_RULES.md`. They apply to the competition prototype only; a real station must approve its own operating policy before a pilot.
 
 ## Mock integration
 

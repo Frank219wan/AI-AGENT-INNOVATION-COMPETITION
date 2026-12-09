@@ -14,7 +14,7 @@ Shared `src/lib/contracts` changes require Members 1 and 2 review. Member 2 alon
 ## Independent starting tasks
 
 1. Lead: define provider adapter and approval UX/API shape; build Personal Agent against fixture-backed tools; no live issue write until Member 2 service exists.
-2. Backend: resolve B2/B3/B7 with product owner, write migrations and RLS, then transaction-safe issuance/action services and route handlers.
+2. Backend: implement frozen B2/B3/B7, security-review digest-only idempotent token replay with M1, write migrations and RLS, then transaction-safe issuance/action services and route handlers.
 3. Student UI: build mobile pages using `QueueSummary`/`TicketView` fixtures and an injectable client; add refresh/reconnect refetch and accessible in-page alert.
 4. Staff UI: build auth shell and queue/settings/approval screens against fixture-backed client; preserve role and expected-version errors.
 5. Operations Agent: implement aggregate metric/threshold logic and scripted evaluations with synthetic data; integrate approved announcement service later.
