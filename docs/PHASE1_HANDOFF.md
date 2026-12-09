@@ -1,27 +1,26 @@
-# Phase 1 integration handoff
+# Phase 1 team handoff (ownership v3.0)
 
-**Status:** proposed technical handoff dependent on Business Rules v1.0 in PR #8. This document does not change the six owners or expand P0 scope. PR #8 is the contract gate; PR #1 adds collaboration templates separately. Until PR #8 is reviewed and merged, independent synthetic mock work may proceed, but live integrations must not claim the v1.0 contracts are on `main`.
+PR #8 is the Business Rules v1.0 and API Contract v1.0 gate. PR #9 contains proposed security, rate-limit, environment and LLM-smoke designs; they are not implemented services. PR #1 contains collaboration templates. Check each PR's merge status before assuming its files are on `main`. Issues #2–#7 carry the confirmed owners and branch mapping.
 
-## Corrections to existing Issues
+## Common local start
 
-| Issue                                                                                             | Outdated or incomplete statement                                      | Correct v1.0 handoff                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#2 M1 Personal Agent](https://github.com/Frank219wan/AI-AGENT-INNOVATION-COMPETITION/issues/2)   | “B7 and B10 remain unresolved.”                                       | B7/B10 policy is frozen. M1/M2 still review token replay and bootstrap design; provider/model needs a paid-authorized live smoke test. Tool arguments cannot carry approval or browser credential.                                                |
-| [#3 M2 Backend](https://github.com/Frank219wan/AI-AGENT-INNOVATION-COMPETITION/issues/3)          | “B2, B3, and B7 must be resolved.”                                    | Implement frozen local-midnight/FIFO/180-second lifecycle. Review [TICKET_TOKEN_SECURITY.md](TICKET_TOKEN_SECURITY.md) and [RATE_LIMITING.md](RATE_LIMITING.md) before migration; no external database change without approval.                   |
-| [#4 M3 Student UI](https://github.com/Frank219wan/AI-AGENT-INNOVATION-COMPETITION/issues/4)       | B7 credential policy and B8 alert threshold appear open.              | Browser credential is server-issued in a cookie; never send it in JSON. Alert at `peopleAhead <= 3`; zero means next, not called. Refetch on Realtime events and poll every 10 seconds while disconnected.                                        |
-| [#5 M4 Staff UI](https://github.com/Frank219wan/AI-AGENT-INNOVATION-COMPETITION/issues/5)         | B3/B9 decisions appear open.                                          | Skip only after 180 seconds from initial call; recall does not reset timer. Staff/Manager may approve exact announcement text; Manager alone edits station name/hours and staff access.                                                           |
-| [#6 M5 Operations Agent](https://github.com/Frank219wan/AI-AGENT-INNOVATION-COMPETITION/issues/6) | B9/B10 decisions appear open.                                         | Use latest 20 valid same-day durations, median from five or labelled two-minute fallback; exact congestion bands and 10-minute cooldown. Dashboard-active monitoring only. Publication uses server-created staff approval.                        |
-| [#7 M6 QA/DevOps](https://github.com/Frank219wan/AI-AGENT-INNOVATION-COMPETITION/issues/7)        | Test plan names 20 concurrent requests but omits v1.0 boundary tests. | Keep 20 as required and add the approved 50-request extension, 500/day synthetic volume, 100 peak waiting, rate limits, old-day drain, token replay/rotation, and six-call/30-second Agent limits. Do not claim CI unit checks prove these flows. |
-
-These are proposed corrections to the existing Issue descriptions. They do not alter the Issues or assign unknown GitHub accounts. The owner of each Issue should update the body or link this handoff after PR #8 is accepted.
-
-## Exact starting steps
-
-All members need Node.js 22 and pnpm 11.25.0. On a fresh clone, run `git fetch origin`, `git switch --track origin/<your-branch>`, and `pnpm install --frozen-lockfile`. If the branch already exists locally, use `git switch <your-branch>`. Keep the unmerged member work intact. After PR #8 lands on `main`, synchronize as follows from each member's own branch:
+Install Node.js 22 and pnpm 11.25.0. On a fresh clone:
 
 ```bash
 git fetch origin
-git switch <your-branch>
+git switch --track origin/<assigned-branch>
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Read `AGENTS.md`, `docs/BUSINESS_RULES.md`, `docs/API_CONTRACT.md` and your Issue. Use typed synthetic fixtures until the live service is approved and available. For a locally existing branch, run `git switch <assigned-branch>` instead of `--track`.
+
+After reviewed PRs land on `main`, first commit or safely stash local work, then synchronize your own branch:
+
+```bash
+git status --short
+git fetch origin
+git switch <assigned-branch>
 git merge origin/main
 pnpm install --frozen-lockfile
 pnpm check
@@ -29,15 +28,58 @@ pnpm format:check
 git push origin HEAD
 ```
 
-Resolve conflicts in your branch and rerun checks; do not reset a shared branch or force push. If PR #1 or another PR merges before PR #8, PR #8 must update against the new `main` and repeat CI/review. Each feature branch then merges the resulting `origin/main` once. M1/M2 review shared contracts, M2 reviews migrations, M6 reviews CI/deployment changes.
+Resolve conflicts in your branch and rerun checks. Never reset, rename, delete or force-push another member's branch.
 
-| Member and branch                | First independent work                                                                                                  | Handoff dependency                                                                                                   |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| M1 `feature/m1-personal-agent`   | Use synthetic read-only tools and provider abstraction; run offline LLM smoke harness; draft approval executor boundary | M2 security review/token design and approved live API before ticket write; paid authorization before live model test |
-| M2 `feature/m2-queue-api`        | Review token/replay and PostgreSQL limiter designs; draft migrations, RLS, and transaction tests locally                | PR #8 contract merge; external development database approval before applying migrations                              |
-| M3 `feature/m3-student-ui`       | Build fixture-backed mobile pages, alert, recovery and confirm UI                                                       | M2 cookie bootstrap/queue API and M1 approval interface; use v1.0 contract after merge                               |
-| M4 `feature/m4-staff-ui`         | Build fixture-backed role-aware dashboard, settings and approval UI                                                     | M2 staff API/auth and M5 recommendation payload; skip timer and setting permissions are frozen                       |
-| M5 `feature/m5-operations-agent` | Implement deterministic metric/estimate/threshold functions and synthetic evaluations                                   | M2 aggregate metrics/announcement service, M4 staff approval UI; no guaranteed background monitor                    |
-| M6 `feature/m6-qa-devops`        | Build synthetic fixtures and risk-based concurrency/security/E2E plans; collect evidence                                | M2 live transaction/RLS API and M3–M5 flows; staging/deployment require separate approval                            |
+## M1 — Frank219wan
 
-Use [API_CONTRACT.md](API_CONTRACT.md), [BUSINESS_RULES.md](BUSINESS_RULES.md), [TICKET_TOKEN_SECURITY.md](TICKET_TOKEN_SECURITY.md), and [RATE_LIMITING.md](RATE_LIMITING.md) as the review package. Token and rate designs remain proposed until M1/M2 sign off. Ordinary queue functionality must stay independent of model availability.
+- **Role / Issue / branch:** backend, architecture and integration; #3; `feature/m2-queue-api`.
+- **Owned paths:** `src/modules/queue`, `src/app/api`, `supabase/migrations`, architecture/database docs.
+- **Deliverables:** migrations/RLS, staff authorization, atomic issuance, queue state machine, approval enforcement, transaction-safe APIs, authorized Realtime.
+- **Dependencies:** PR #8 contracts; M2 review of ticket-token and Agent interfaces; approval before external database changes; M3–M5 consumers.
+- **Acceptance:** frozen B1–B10 and API Contract v1.0; concurrency, replay, authorization, audit and rate limits verified by meaningful tests.
+- **Codex:** use the assigned branch; implement backend in small PRs; document contract changes and request affected-owner reviews.
+
+## M2 — june250630
+
+- **Role / Issue / branch:** Personal Agent and shared LLM runtime; #2; `feature/m1-personal-agent`.
+- **Owned paths:** `src/modules/personal-agent`, `src/lib/llm`, relevant `tests/agent`.
+- **Deliverables:** provider abstraction, validated tools, Personal Agent, human-confirmed issuance flow, synthetic evaluation.
+- **Dependencies:** PR #8 contracts; M1's approved issue/approval service; M5 shared runtime needs; paid-API authorization for a live smoke test.
+- **Acceptance:** argument validation, tool-result round trip, six-call/30-second limits, failure fallback and no model-supplied approval or credential.
+- **Codex:** start with mocks/read-only tools and `pnpm smoke:llm`; do not claim live compatibility from offline results; coordinate runtime with M5.
+
+## M3 — yuanxiaoyu779
+
+- **Role / Issue / branch:** student frontend; #4; `feature/m3-student-ui`.
+- **Owned paths:** `src/modules/student` and student-facing routes.
+- **Deliverables:** mobile ticket, status, recovery, cancellation, Realtime and Personal Agent UI.
+- **Dependencies:** PR #8 contracts; M1 cookie/queue APIs and M2 Agent interface; use typed mocks first.
+- **Acceptance:** accessible alert at `peopleAhead <= 3`, zero means next, 10-second disconnected polling, recovery/error states, UI screenshots/tests.
+- **Codex:** keep browser credentials out of JSON; request review when shared interfaces change.
+
+## M4 — Yasmin-001
+
+- **Role / Issue / branch:** staff/admin frontend; #5; `feature/m4-staff-ui`.
+- **Owned paths:** `src/modules/staff` and staff-facing routes.
+- **Deliverables:** login, queue dashboard, call/recall/skip/complete, settings, announcement approval, Operations dashboard.
+- **Dependencies:** PR #8 contracts; M1 Auth/queue/approval APIs and M5 recommendation payloads; use mocks first.
+- **Acceptance:** role-aware controls/errors, 180-second skip guard, exact-text approval, accessible UI and screenshots/tests.
+- **Codex:** treat server authorization as authoritative; do not add privileged client writes.
+
+## M5 — Gizmo-coding
+
+- **Role / Issue / branch:** Operations Agent; #6; `feature/m5-operations-agent`.
+- **Owned paths:** `src/modules/operations-agent` and relevant `tests/agent`.
+- **Deliverables:** aggregate metrics, congestion, wait estimates, recommendations, announcement draft tool, evaluations.
+- **Dependencies:** M1 metrics/approval services; M2 shared LLM runtime; M4 dashboard/approval UI.
+- **Acceptance:** latest 20 valid same-day durations, labelled fallback, frozen thresholds/10-minute cooldown and staff approval before publication.
+- **Codex:** keep decisions deterministic; use synthetic data and coordinate provider/tool changes with M2.
+
+## M6 — rahmaabdesslem5-debug
+
+- **Role / Issue / branch:** QA, DevOps and materials; #7; `feature/m6-qa-devops`.
+- **Owned paths:** `.github/workflows`, `tests` infrastructure, deployment/evidence docs.
+- **Deliverables:** unit/integration/E2E/Agent harnesses, concurrency/security tests, synthetic data, staging plan, English evidence.
+- **Dependencies:** M1 API/RLS, M2–M5 flows, approval before staging/deployment or external database changes.
+- **Acceptance:** reproducible 20/50 concurrent issue tests, 500/day and 100-waiting limits, replay/rotation/rate-limit tests and honest CI evidence.
+- **Codex:** test behavior rather than mirrored fixtures; keep data synthetic; record actual commands/results.

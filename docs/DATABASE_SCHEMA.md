@@ -1,6 +1,6 @@
 # Proposed database schema
 
-This is the schema target for the frozen competition policy in [BUSINESS_RULES.md](BUSINESS_RULES.md); no migration or external database has been applied. Member 2 owns SQL migrations. Fixed policy values live in `src/lib/business-rules.ts`; only station name and demonstration operating hours are Manager-configurable. Database timestamps are UTC; operating dates are computed in `Asia/Kuala_Lumpur`.
+This is the schema target for the frozen competition policy in [BUSINESS_RULES.md](BUSINESS_RULES.md); no migration or external database has been applied. M1 owns SQL migrations. Fixed policy values live in `src/lib/business-rules.ts`; only station name and demonstration operating hours are Manager-configurable. Database timestamps are UTC; operating dates are computed in `Asia/Kuala_Lumpur`.
 
 | Table             | Key fields and constraints                                                                                                                                                                                                                                                                                                       | Access                                                                            |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -18,7 +18,7 @@ Required constraints/indexes: waiting order `(station_id, operating_date, status
 
 In one database transaction: validate station/local operating date and hours/pause; block new-day issuance while a prior-day ticket is waiting/called; check idempotency key and active credential; lock/upsert the daily counter; reserve the next sequence; insert ticket with cryptographically random token digest; increment counter; append event; commit. Display `A001` through `A999`, then `A1000` without wrapping. A retry with the same idempotency key must return the original ticket and usable private access without creating a second number. The digest-only token replay design requires M1/M2 security review before implementation. Never use client-side `max(number)+1`.
 
-Distributed rate-limit state must be shared across all server instances for 5 issuance requests/minute/browser, 120/minute/station, and 10 Agent requests/minute/browser. Member 2 must select a shared enforcement mechanism and test behavior under concurrency. Recovery and valid idempotent replay must not create another ticket or break replay semantics. This schema target does not choose a specific rate-limit storage product.
+Distributed rate-limit state must be shared across all server instances for 5 issuance requests/minute/browser, 120/minute/station, and 10 Agent requests/minute/browser. M1 must select a shared enforcement mechanism and test behavior under concurrency. Recovery and valid idempotent replay must not create another ticket or break replay semantics. This schema target does not choose a specific rate-limit storage product.
 
 ## RLS and data minimization
 
