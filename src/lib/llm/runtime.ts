@@ -2,8 +2,16 @@ import { COMPETITION_RULES } from "../business-rules";
 import type { LlmMessage, LlmProvider, ToolDefinition } from "./provider";
 
 export interface RuntimeTool<T = unknown> extends ToolDefinition {
+  /** Runtime tools are read-only. Writes require a separate server approval executor. */
   execute(input: T): Promise<unknown>;
 }
+
+const READ_ONLY_TOOL_NAMES = new Set([
+  "get_queue_status",
+  "get_station_hours",
+  "estimate_wait",
+  "get_operations_metrics",
+]);
 
 export interface RuntimeResult {
   text: string;
@@ -42,7 +50,11 @@ export async function runAgent(options: {
   const seenCallIds = new Set<string>();
 
   try {
-    if (tools.size !== options.tools.length || !options.model.trim()) {
+    if (
+      tools.size !== options.tools.length ||
+      !options.model.trim() ||
+      options.tools.some((tool) => !READ_ONLY_TOOL_NAMES.has(tool.name))
+    ) {
       throw new Error("Invalid runtime configuration");
     }
     while (true) {

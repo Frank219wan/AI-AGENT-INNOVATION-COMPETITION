@@ -32,6 +32,7 @@ async function consult(caseInput: {
   now?: string;
   queue?: Partial<QueueSummary>;
   asOf?: string;
+  fetchedAt?: string;
   availability?: typeof availability;
   wantsTicket?: boolean;
   provider?: LlmProvider;
@@ -46,6 +47,7 @@ async function consult(caseInput: {
     readTools: createMockPersonalReadTools({
       queue,
       asOf: caseInput.asOf ?? now,
+      fetchedAt: caseInput.fetchedAt ?? now,
     }),
     provider: caseInput.provider,
     model: caseInput.provider ? "synthetic-model" : undefined,
@@ -90,8 +92,13 @@ describe("Personal Agent synthetic evaluation", () => {
     },
     {
       name: "stale queue",
-      input: { queue: { updatedAt: "2026-12-09T06:59:00.000Z" } },
+      input: { fetchedAt: "2026-12-09T06:59:00.000Z" },
       proposal: false,
+    },
+    {
+      name: "unchanged queue fetched now is fresh",
+      input: { queue: { updatedAt: "2026-12-09T06:30:00.000Z" } },
+      proposal: true,
     },
     {
       name: "stale estimate",
@@ -165,7 +172,7 @@ describe("Personal Agent synthetic evaluation", () => {
   it("requires explicit confirmation and delegates actual approval to the server", async () => {
     const proposal = (await consult({})).issueProposal!;
     const service = {
-      issueAfterConfirmation: vi.fn().mockResolvedValue(undefined),
+      requestApprovedIssue: vi.fn().mockResolvedValue(undefined),
     };
     await expect(
       submitConfirmedProposal({
@@ -175,7 +182,7 @@ describe("Personal Agent synthetic evaluation", () => {
         service,
       }),
     ).rejects.toThrow();
-    expect(service.issueAfterConfirmation).not.toHaveBeenCalled();
+    expect(service.requestApprovedIssue).not.toHaveBeenCalled();
     await expect(
       submitConfirmedProposal({
         proposal,
@@ -184,14 +191,14 @@ describe("Personal Agent synthetic evaluation", () => {
         service,
       }),
     ).rejects.toThrow();
-    expect(service.issueAfterConfirmation).not.toHaveBeenCalled();
+    expect(service.requestApprovedIssue).not.toHaveBeenCalled();
     await submitConfirmedProposal({
       proposal,
       confirmed: true,
       now: new Date(baseNow),
       service,
     });
-    expect(service.issueAfterConfirmation).toHaveBeenCalledWith(proposal);
+    expect(service.requestApprovedIssue).toHaveBeenCalledWith({ stationId });
   });
 });
 
@@ -243,7 +250,7 @@ describe("shared Agent runtime", () => {
           toolCalls: [
             {
               id: "call-1",
-              name: "issue_ticket",
+              name: "get_queue_status",
               arguments: { stationId, approvalId: "forged" },
             },
           ],
@@ -253,7 +260,7 @@ describe("shared Agent runtime", () => {
       messages: [],
       tools: [
         {
-          name: "issue_ticket",
+          name: "get_queue_status",
           description: "Proposal only",
           inputSchema,
           execute,
@@ -261,6 +268,21 @@ describe("shared Agent runtime", () => {
       ],
     });
     expect(result.status).toBe("invalid_tool");
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("never registers ticket issuance as an executable model tool", async () => {
+    const execute = vi.fn();
+    await expect(
+      runAgent({
+        provider: { generate: vi.fn() },
+        model: "synthetic-model",
+        messages: [],
+        tools: [
+          { name: "issue_ticket", description: "Write", inputSchema, execute },
+        ],
+      }),
+    ).rejects.toThrow("Invalid runtime configuration");
     expect(execute).not.toHaveBeenCalled();
   });
 
@@ -272,14 +294,16 @@ describe("shared Agent runtime", () => {
           text: "",
           toolCalls: Array.from({ length: 7 }, (_, i) => ({
             id: `call-${i}`,
-            name: "read",
+            name: "get_queue_status",
             arguments: { stationId },
           })),
         }),
       },
       model: "synthetic-model",
       messages: [],
-      tools: [{ name: "read", description: "Read", inputSchema, execute }],
+      tools: [
+        { name: "get_queue_status", description: "Read", inputSchema, execute },
+      ],
     });
     expect(result.status).toBe("limit_reached");
     expect(execute).not.toHaveBeenCalled();
@@ -294,6 +318,40 @@ describe("shared Agent runtime", () => {
       timeoutMs: 10,
     });
     expect(["timeout", "provider_unavailable"]).toContain(result.status);
+  });
+
+  it("discards a read tool result arriving after the deadline", async () => {
+    let finish!: (value: unknown) => void;
+    const execute = () =>
+      new Promise<unknown>((resolve) => {
+        finish = resolve;
+      });
+    const result = await runAgent({
+      provider: {
+        generate: async () => ({
+          text: "",
+          toolCalls: [
+            {
+              id: "late-1",
+              name: "get_queue_status",
+              arguments: { stationId },
+            },
+          ],
+        }),
+      },
+      model: "synthetic-model",
+      messages: [],
+      timeoutMs: 10,
+      tools: [
+        { name: "get_queue_status", description: "Read", inputSchema, execute },
+      ],
+    });
+    expect(result.status).toBe("timeout");
+    finish({ waitingCount: 1 });
+    await Promise.resolve();
+    expect(result.messages.some((message) => message.role === "tool")).toBe(
+      false,
+    );
   });
 });
 

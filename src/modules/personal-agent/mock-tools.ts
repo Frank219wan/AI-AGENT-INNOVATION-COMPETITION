@@ -6,6 +6,7 @@ import type { PersonalReadTools, WaitEstimate } from "./agent";
 export function createMockPersonalReadTools(options: {
   queue: QueueSummary;
   asOf: string;
+  fetchedAt?: string;
 }): PersonalReadTools {
   const serviceMinutes = 2;
   const checkStation = (stationId: string) => {
@@ -15,7 +16,10 @@ export function createMockPersonalReadTools(options: {
   return {
     async getQueueStatus(stationId) {
       checkStation(stationId);
-      return options.queue;
+      return {
+        summary: options.queue,
+        fetchedAt: options.fetchedAt ?? options.asOf,
+      };
     },
     async getStationHours(stationId) {
       checkStation(stationId);
