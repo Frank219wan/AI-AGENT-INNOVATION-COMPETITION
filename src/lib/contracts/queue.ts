@@ -64,10 +64,9 @@ export const stationSettingsSchema = z.object({
   noShowTimeoutSeconds: z.literal(COMPETITION_RULES.queue.noShowTimeoutSeconds),
   dailyPrefix: z.literal(COMPETITION_RULES.station.dailyPrefix),
 });
-// Managers may change only these two fields during the competition MVP.
+// Operating hours are fixed by Business Rules v1.1; Managers may change the name only.
 export const stationSettingsPatchSchema = z.strictObject({
   name: z.string().min(1).max(120).optional(),
-  operatingHours: operatingHoursSchema.optional(),
   expectedVersion: z.number().int().nonnegative(),
 });
 export type QueueSummary = z.infer<typeof queueSummarySchema>;
