@@ -23,6 +23,8 @@ type ExecutorFailure = {
   code: string;
   status: number;
   message: string;
+  retryAfter?: number;
+  reason?: string;
 };
 
 const invalidToolInput: ExecutorFailure = {

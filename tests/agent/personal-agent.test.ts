@@ -173,7 +173,19 @@ describe("Personal Agent synthetic evaluation", () => {
   it("requires explicit confirmation and delegates actual approval to the server", async () => {
     const proposal = (await consult({})).issueProposal!;
     const service = {
-      requestApprovedIssue: vi.fn().mockResolvedValue(undefined),
+      requestApprovedIssue: vi.fn().mockResolvedValue({
+        ticket: {
+          id: "00000000-0000-4000-8000-0000000000d1",
+          displayNumber: "A003",
+          status: "waiting",
+          version: 0,
+          peopleAhead: 2,
+          calledAt: null,
+          updatedAt: baseNow,
+          operatingDate: "2026-12-09",
+        },
+        token: "synthetic-private-token",
+      }),
     };
     await expect(
       submitConfirmedProposal({
@@ -193,13 +205,14 @@ describe("Personal Agent synthetic evaluation", () => {
       }),
     ).rejects.toThrow();
     expect(service.requestApprovedIssue).not.toHaveBeenCalled();
-    await submitConfirmedProposal({
+    const issued = await submitConfirmedProposal({
       proposal,
       confirmed: true,
       now: new Date(baseNow),
       service,
     });
     expect(service.requestApprovedIssue).toHaveBeenCalledWith({ stationId });
+    expect(issued.ticket.displayNumber).toBe("A003");
   });
 });
 

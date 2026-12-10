@@ -11,6 +11,7 @@ import {
   operatingHoursSchema,
   queueSummarySchema,
   type QueueSummary,
+  type TicketView,
 } from "../../lib/contracts/queue";
 import type { LlmProvider } from "../../lib/llm/provider";
 import { runAgent, type RuntimeTool } from "../../lib/llm/runtime";
@@ -268,9 +269,17 @@ export async function consultPersonalAgent(input: {
   };
 }
 
-/** M1 must create and consume the server approval in this service; no mock write exists. */
+/** The browser receives this privately; never put token in model messages. */
+export interface ApprovedIssueResult {
+  ticket: TicketView;
+  token: string;
+}
+
+/** Called only after the student confirms the exact proposal. */
 export interface ApprovedIssueService {
-  requestApprovedIssue(parameters: { stationId: string }): Promise<void>;
+  requestApprovedIssue(parameters: {
+    stationId: string;
+  }): Promise<ApprovedIssueResult>;
 }
 
 export async function submitConfirmedProposal(input: {
@@ -278,7 +287,7 @@ export async function submitConfirmedProposal(input: {
   confirmed: boolean;
   now: Date;
   service: ApprovedIssueService;
-}): Promise<void> {
+}): Promise<ApprovedIssueResult> {
   if (!input.confirmed)
     throw new Error("Explicit human confirmation is required");
   stationInput.parse(input.proposal.parameters);
@@ -297,7 +306,7 @@ export async function submitConfirmedProposal(input: {
     throw new Error("Ticket proposal is invalid or expired");
   }
   // The mutable UI proposal and boolean are not authorization evidence.
-  await input.service.requestApprovedIssue({
+  return input.service.requestApprovedIssue({
     stationId: input.proposal.parameters.stationId,
   });
 }
