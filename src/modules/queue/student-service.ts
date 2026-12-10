@@ -69,6 +69,14 @@ function failure(code: string, raw: unknown): ServiceFailure {
     RATE_LIMITED: { status: 429, message: "Too many ticket requests" },
     STATION_CLOSED: { status: 409, message: "Station is closed" },
     ISSUANCE_PAUSED: { status: 409, message: "Ticket issuance is paused" },
+    APPROVAL_REQUIRED: {
+      status: 403,
+      message: "Fresh user confirmation required",
+    },
+    APPROVAL_EXPIRED: {
+      status: 409,
+      message: "Confirmation expired or already used; confirm again",
+    },
   };
   const mapped = known[code];
   if (!mapped) throw new Error("Unexpected database ticket result");
@@ -107,6 +115,8 @@ function failure(code: string, raw: unknown): ServiceFailure {
  */
 export async function issueStudentTicket(
   input: ValidatedIssueRequest,
+  /** Server-validated human approval id for Agent issuance; never from an LLM. */
+  approvalId?: string,
 ): Promise<IssueSuccess | ServiceFailure> {
   const ticketId = newTicketId();
   const active = activeSigningKey();
@@ -117,7 +127,7 @@ export async function issueStudentTicket(
     active.key,
   );
   const candidateDigestHex = ticketTokenDigest(candidate).toString("hex");
-  const raw = await studentWriteRpc("issue_ticket_atomic_hex", {
+  const args = {
     p_station_id: input.stationId,
     p_browser_digest_hex: input.browserDigestHex,
     p_idempotency_key: input.idempotencyKey,
@@ -125,7 +135,14 @@ export async function issueStudentTicket(
     p_ticket_id: ticketId,
     p_token_digest_hex: candidateDigestHex,
     p_key_version: active.version,
-  });
+  };
+  const raw =
+    approvalId === undefined
+      ? await studentWriteRpc("issue_ticket_atomic_hex", args)
+      : await studentWriteRpc("issue_ticket_with_approval_hex", {
+          ...args,
+          p_approval_id: approvalId,
+        });
   const code = sqlCode(raw);
   if (code !== "OK") return failure(code ?? "INTERNAL_ERROR", raw);
   const result = issueOk.parse(raw);
