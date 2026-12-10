@@ -14,10 +14,12 @@ Foundation for a six-person hackathon prototype: one parcel station, one shared 
 ## Read before coding
 
 - [Product requirements](docs/PRD.md) and [acceptance criteria](docs/ACCEPTANCE_CRITERIA.md)
+- [Frozen competition business rules](docs/BUSINESS_RULES.md) and [typed policy defaults](src/lib/business-rules.ts)
 - [Architecture](docs/ARCHITECTURE.md), [API contract](docs/API_CONTRACT.md), and [database schema](docs/DATABASE_SCHEMA.md)
 - [Team ownership](docs/TEAM_RESPONSIBILITIES.md), [development plan](docs/DEVELOPMENT_PLAN.md), and [Codex instructions](AGENTS.md)
+- [Phase 1 handoff](docs/PHASE1_HANDOFF.md), [ticket token design](docs/TICKET_TOKEN_SECURITY.md), [rate limiting design](docs/RATE_LIMITING.md), [environment checklist](docs/ENVIRONMENT_READINESS.md), and [LLM smoke test](docs/LLM_SMOKE_TEST.md)
 
-The source documents are in the repository root. The competition handbook governs submission requirements; the newer bilingual plan proposes the competition MVP; the original PRD provides queue rules. Unresolved rules are listed in `docs/PRD.md` and must be decided before pilot behavior is finalized.
+The source documents are in the repository root. The competition handbook governs submission requirements; the newer bilingual plan proposes the competition MVP; the original PRD provides queue requirements. The team leader's B1–B10 development decisions are frozen in `docs/BUSINESS_RULES.md`. They apply to the competition prototype only; a real station must approve its own operating policy before a pilot.
 
 ## Mock integration
 
@@ -25,6 +27,6 @@ The source documents are in the repository root. The competition handbook govern
 
 ## Git workflow
 
-Use `feature/<owner>-<short-topic>` branches from `main`. PRs should identify the owner, linked acceptance criterion, changed contract, test evidence, and any unresolved rule. Contract changes require review by Members 1 and 2. Database migrations are owned by Member 2. Never commit `.env.local`, real parcel records, API keys, or personal information.
+Use the existing branches in [team ownership](docs/TEAM_RESPONSIBILITIES.md): M1 `feature/m2-queue-api`, M2 `feature/m1-personal-agent`, and M3–M6 their matching prefixes. The first two prefixes are historical. PRs should identify the owner, linked acceptance criterion, changed contract, test evidence, and any unresolved rule. Shared contracts require M1 and the affected module owner review; M2 also reviews LLM/Agent contracts. M1 owns database migrations; M6 reviews CI/deployment. Never commit `.env.local`, real parcel records, API keys, or personal information.
 
 No deployment or external database change is part of this initialization.
