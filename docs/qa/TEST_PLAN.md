@@ -118,10 +118,10 @@ Config already exists: `playwright.config.ts`, tests go in `tests/e2e`, `pnpm te
 
 ## 8. Evidence log
 
-| Date       | ID(s)      | Level       | Branch @ commit                      | Environment                                      | Result              | File                                       |
-| ---------- | ---------- | ----------- | ------------------------------------ | ------------------------------------------------ | ------------------- | ------------------------------------------ |
-| 2026-12-10 | SQL-01..16 | L1 SQL-only | `feature/m2-queue-api` @ `<fill in>` | Node `<ver>`, Docker `<ver>`, postgres:16-alpine | `<x>/9 PASS lines>` | `docs/qa/evidence/2026-12-10-db-tests.txt` |
-| 2026-12-10 | unit       | L2          | same                                 | Vitest                                           | `<x>/10`            | same file                                  |
+| Date       | ID(s)      | Level       | Branch @ commit                    | Environment                                         | Result         | File                                       |
+| ---------- | ---------- | ----------- | ---------------------------------- | --------------------------------------------------- | -------------- | ------------------------------------------ |
+| 2026-12-10 | SQL-01..16 | L1 SQL-only | `feature/m2-queue-api` @ `73fa189` | Node `v22.24.0`, Docker Desktop, postgres:16-alpine | `9/9 PASS`     | `docs/qa/evidence/2026-12-10-db-tests.txt` |
+| 2026-12-10 | unit       | L2          | same                               | Vitest                                              | `10/10 passed` | same file                                  |
 
 ## 9. Rules for M6 tests
 

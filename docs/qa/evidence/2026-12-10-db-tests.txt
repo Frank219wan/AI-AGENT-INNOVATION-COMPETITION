@@ -1,0 +1,29 @@
+M6 reproduction of M1 tests - 2026-12-10 ~12:35-12:37 (UTC+8)
+Machine: Windows (MSYS2 UCRT64 shell), Node v22.24.0, pnpm 11.25.0, Docker Desktop
+Branch: feature/m2-queue-api @ 73fa189 ("Clarify browser recovery cancellation gap")
+Evidence type: unit = L2 mock; DB = L1 SQL-only (local postgres:16-alpine in Docker, no HTTP, no Supabase)
+
+$ pnpm test
+ RUN  v4.1.12
+ ✓ tests/unit/queue-security.test.ts (4 tests) 46ms
+ ✓ tests/unit/contracts.test.ts (3 tests) 14ms
+ ✓ tests/unit/issue-request.test.ts (3 tests) 59ms
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
+   Start at  12:35:43
+   Duration  2.16s
+
+$ pnpm test:integration:db
+$ bash tests/integration/local-postgres.sh
+Status: Downloaded newer image for postgres:16-alpine
+PASS authoritative clock sampled after station lock
+PASS 20 concurrent independent issues
+PASS 50 concurrent independent issues
+PASS 20 concurrent same-key requests: one issue, 19 replays
+PASS SQL issuance, replay, closing policy, expiration, limits, rollback, projections
+PASS closing expiration versus late completion race
+PASS real token digest lookup and interrupted-response rederivation
+PASS waiting-ticket cancellation, exact replay and closing boundary
+PASS RLS default-deny and RPC permission
+
+Result: unit 10/10 passed; DB integration 9/9 PASS.
