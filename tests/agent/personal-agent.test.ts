@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { QueueSummary } from "../../src/lib/contracts/queue";
 import type { LlmProvider } from "../../src/lib/llm/provider";
 import { createOpenAICompatibleProvider } from "../../src/lib/llm/openai-compatible";
+import { createOpenAIResponsesProvider } from "../../src/lib/llm/openai-responses";
 import { runAgent } from "../../src/lib/llm/runtime";
 import {
   consultPersonalAgent,
@@ -394,5 +395,74 @@ describe("configurable provider adapter", () => {
     expect(body.messages[0].tool_calls[0].function.name).toBe("read");
     expect(body.messages[1].tool_call_id).toBe("call-1");
     expect(body.tools[0].function.parameters.additionalProperties).toBe(false);
+  });
+
+  it("round trips a Responses API function call without storing provider state", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: "synthetic-first",
+            status: "completed",
+            output: [
+              {
+                type: "function_call",
+                call_id: "call-1",
+                name: "get_queue_status",
+                arguments: JSON.stringify({ stationId }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: "synthetic-second",
+            status: "completed",
+            output: [
+              {
+                type: "message",
+                content: [{ type: "output_text", text: "Two waiting" }],
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    const execute = vi.fn().mockResolvedValue({ waitingCount: 2 });
+    const result = await runAgent({
+      provider: createOpenAIResponsesProvider({
+        apiKey: "synthetic-test-key",
+        fetcher,
+      }),
+      model: "synthetic-model",
+      messages: [{ role: "user", content: "Read the synthetic queue" }],
+      tools: [
+        {
+          name: "get_queue_status",
+          description: "Read",
+          inputSchema: z.strictObject({ stationId: z.string().uuid() }),
+          execute,
+        },
+      ],
+    });
+    expect(result.status).toBe("completed");
+    expect(result.text).toBe("Two waiting");
+    expect(execute).toHaveBeenCalledWith({ stationId });
+    const first = JSON.parse(fetcher.mock.calls[0][1].body as string);
+    const second = JSON.parse(fetcher.mock.calls[1][1].body as string);
+    expect(first.store).toBe(false);
+    expect(JSON.stringify(first)).not.toContain("synthetic-test-key");
+    expect(first.parallel_tool_calls).toBe(false);
+    expect(first.tools[0].strict).toBe(true);
+    expect(first.tools[0].parameters.additionalProperties).toBe(false);
+    expect(second.input).toContainEqual({
+      type: "function_call_output",
+      call_id: "call-1",
+      output: '{"waitingCount":2}',
+    });
   });
 });
