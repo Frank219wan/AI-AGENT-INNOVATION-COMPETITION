@@ -9,7 +9,7 @@ Agent UI ───┘                 │                         └─> Auth /
                             └─> LLM provider adapter ─> validated Agent tools ─> same services
 ```
 
-`src/app` owns routing and thin HTTP adapters. `src/modules/queue` owns server queue logic; `student` and `staff` own presentation; `personal-agent` and `operations-agent` own prompts, orchestration, and evaluations. `src/lib/contracts` holds runtime Zod schemas and inferred TypeScript types. `src/lib/business-rules.ts` holds frozen policy constants and configurable station defaults; [BUSINESS_RULES.md](BUSINESS_RULES.md) is authoritative. `src/lib/llm/provider.ts` defines the provider-neutral tool-calling interface. `src/lib/mocks` holds synthetic fixtures. `supabase/migrations` is the sole schema-change location. No LLM receives database credentials.
+`src/app` owns routing and thin HTTP adapters. M1 owns `src/modules/queue`, backend routes, migrations/RLS and integration; M3/M4 own `student`/`staff` presentation; M2/M5 own `personal-agent`/`operations-agent` respectively. `src/lib/contracts` holds runtime Zod schemas and inferred TypeScript types. `src/lib/business-rules.ts` holds frozen policy constants and configurable station defaults; [BUSINESS_RULES.md](BUSINESS_RULES.md) is authoritative. M2 owns the shared provider-neutral `src/lib/llm` runtime and coordinates model integration with M5. `src/lib/mocks` holds synthetic fixtures. `supabase/migrations` is the sole schema-change location. No LLM receives database credentials.
 
 ## Decisions
 

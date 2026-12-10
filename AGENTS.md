@@ -1,6 +1,6 @@
 # Codex working rules for ParcelFlow AI
 
-Read `docs/BUSINESS_RULES.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_CONTRACT.md`, `docs/DATABASE_SCHEMA.md`, and `docs/TEAM_RESPONSIBILITIES.md` before changing shared interfaces. `docs/BUSINESS_RULES.md` is authoritative for the competition prototype. Follow the named ownership boundaries. Ask the relevant owner for review when crossing one.
+Read `docs/BUSINESS_RULES.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_CONTRACT.md`, `docs/DATABASE_SCHEMA.md`, and `docs/TEAM_RESPONSIBILITIES.md` before changing shared interfaces. `docs/BUSINESS_RULES.md` is authoritative for the competition prototype. Follow the v3.0 ownership boundaries in `docs/TEAM_RESPONSIBILITIES.md`: M1 owns backend/database/integration, M2 Personal Agent/shared LLM, M3 student UI, M4 staff UI, M5 Operations Agent, and M6 QA/DevOps. M1 uses the historical `feature/m2-queue-api` branch and M2 uses `feature/m1-personal-agent`. Ask the relevant owner for review when crossing one.
 
 ## Scope
 
@@ -12,7 +12,7 @@ Read `docs/BUSINESS_RULES.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_
 
 ## Interfaces and changes
 
-- Change Zod schemas in `src/lib/contracts` and `docs/API_CONTRACT.md` together. Include a migration note for breaking changes.
+- Change Zod schemas in `src/lib/contracts` and `docs/API_CONTRACT.md` together. Include a migration note for breaking changes. M1 and the affected module owner review shared contracts; M2 also reviews shared LLM/Agent contracts. M1 reviews migrations; M6 reviews CI/deployment.
 - Do not accept browser credentials from issue-ticket JSON or approval records from LLM tool arguments. The server creates both and validates human approval against the exact action.
 - Staff action and ticket issuance need transaction-safe backend implementations, idempotency, authorization, and event logs before UI integration.
 - Agent writes require a fresh human approval tied to the exact action payload. Never allow an LLM to forge approval or use a service-role key.
