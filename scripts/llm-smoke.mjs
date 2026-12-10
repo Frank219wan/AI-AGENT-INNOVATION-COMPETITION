@@ -10,7 +10,7 @@ const tools = {
       stationId,
       waitingCount: 5,
       currentlyCalled: "A018",
-      asOf: "2026-12-09T09:00:00Z",
+      asOf: "2026-12-09T07:00:00Z",
     },
   },
   get_station_hours: {
@@ -18,8 +18,8 @@ const tools = {
     result: {
       stationId,
       timezone: "Asia/Kuala_Lumpur",
-      open: "10:00",
-      close: "18:00",
+      open: "14:00",
+      close: "17:00",
     },
   },
 };
