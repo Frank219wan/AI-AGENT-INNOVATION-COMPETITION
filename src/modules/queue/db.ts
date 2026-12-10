@@ -28,6 +28,15 @@ async function readRpc(
   return data;
 }
 
+export async function studentWriteRpc(
+  name: "issue_ticket_atomic_hex" | "cancel_waiting_ticket_hex",
+  args: Record<string, string | number>,
+): Promise<unknown> {
+  const { data, error } = await serverDb().rpc(name, args);
+  if (error) throw new Error("Database write failed");
+  return data;
+}
+
 export async function readQueueSummary(): Promise<QueueSummary | null> {
   const data = await readRpc("current_queue_summary");
   return data === null ? null : queueSummarySchema.parse(data);

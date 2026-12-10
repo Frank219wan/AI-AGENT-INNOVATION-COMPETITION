@@ -19,6 +19,27 @@ for migration in supabase/migrations/*.sql; do
 done
 docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres < tests/integration/sql/seed.sql >/dev/null
 
+# The authoritative clock must be sampled after waiting for the station lock.
+(
+  docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -c "
+    begin;
+    select id from public.stations where id='00000000-0000-4000-8000-000000000001'
+      for no key update;
+    select pg_sleep(0.8);
+    commit;" > "$test_output/station-lock" 2>&1
+) &
+clock_holder_pid="$!"
+sleep 0.1
+clock_delay="$(docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc "
+  select extract(epoch from private.lock_station_clock(
+    '00000000-0000-4000-8000-000000000001') - statement_timestamp()) > 0.2")"
+wait "$clock_holder_pid"
+if [ "$clock_delay" != "t" ]; then
+  echo "Station clock was not sampled after acquiring the lock" >&2
+  exit 1
+fi
+echo "PASS authoritative clock sampled after station lock"
+
 issue() {
   local n="$1"
   local browser_hex token_hex
@@ -106,6 +127,9 @@ echo "PASS closing expiration versus late completion race"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -c "delete from public.rate_limit_buckets" >/dev/null
 node --experimental-strip-types tests/integration/token-db.mjs "$test_container"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/cancel_assertions.sql >/dev/null
+echo "PASS waiting-ticket cancellation, exact replay and closing boundary"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc   'grant select on public.tickets to anon; set role anon; select count(*) from public.tickets' |
   tail -1 | grep -qx '0'
@@ -125,6 +149,11 @@ fi
 if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
   "set role service_role; select private.issue_ticket_at('00000000-0000-4000-8000-000000000001',decode(repeat('01',32),'hex'),'test-private-access-0001',decode(repeat('02',32),'hex'),gen_random_uuid(),decode(repeat('03',32),'hex'),'v1',clock_timestamp())" >/dev/null 2>&1; then
   echo "Clock-parametrized issuance unexpectedly exposed to service_role" >&2
+  exit 1
+fi
+if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
+  "set role anon; select public.cancel_waiting_ticket_hex('00000000-0000-4000-8000-000000000001',repeat('01',64),'unauthorized-cancel-0001',0)" >/dev/null 2>&1; then
+  echo "Anonymous cancellation RPC execution unexpectedly allowed" >&2
   exit 1
 fi
 echo "PASS RLS default-deny and RPC permission"
