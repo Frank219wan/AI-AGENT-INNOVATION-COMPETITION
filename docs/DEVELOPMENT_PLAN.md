@@ -28,4 +28,4 @@ Current CI checks lint, types, formatting, unit/available Vitest tests, and buil
 
 ## Demo and approval
 
-Demo path: student constraint → Agent plan → explicit ticket confirmation → live staff call → congestion recommendation → staff-approved announcement → test evidence. All data must be fictional. Human confirmation is mandatory for Agent ticket issuance and public announcement. Staff alone control call, skip, complete, pause, and policy changes. Any real station pilot requires permission and decisions B1–B10.
+Demo path: student constraint → Agent plan → explicit ticket confirmation → live staff call → congestion recommendation → staff-approved announcement → test evidence. All data must be fictional. Human confirmation is mandatory for Agent ticket issuance and public announcement. Staff alone control call, skip, complete, pause, and policy changes. The frozen B1–B10 rules govern the competition prototype; a real station pilot requires permission and a separate operational-policy review.
