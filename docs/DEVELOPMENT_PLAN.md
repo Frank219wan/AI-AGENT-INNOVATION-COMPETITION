@@ -15,7 +15,7 @@ The date targets before 16 December come from the team plan, not the handbook. D
 
 ## Branches and PRs
 
-Branch from `main`: `feature/m1-personal-agent`, `feature/m2-queue-api`, etc.; use `fix/<topic>` for focused fixes. Keep PRs small, include scope/owner, contract changes, test command/output, screenshots when UI changes, and unresolved decisions. Require at least one reviewer; Members 1 and 2 review shared interfaces, Member 2 reviews migrations, Member 6 reviews CI/deployment. Merge only after CI passes and blockers are resolved. Never force-push `main`.
+Use the existing branches in [team ownership](TEAM_RESPONSIBILITIES.md): M1 uses `feature/m2-queue-api`, M2 uses `feature/m1-personal-agent`, and M3–M6 use matching prefixes. Do not rename or reset them; use `fix/<topic>` for focused fixes. Keep PRs small, include scope/owner, contract changes, test command/output, screenshots when UI changes, and unresolved decisions. Require at least one reviewer; M1 and the affected module owner review shared contracts, M2 also reviews shared LLM/Agent contracts, M1 reviews migrations, and M6 reviews CI/deployment. Merge only after CI passes and blockers are resolved. Never force-push `main`.
 
 ## Testing structure
 
@@ -24,8 +24,8 @@ Branch from `main`: `feature/m1-personal-agent`, `feature/m2-queue-api`, etc.; u
 - `tests/e2e`: student/staff flows, browser recovery, reconnect, approval, no-LLM fallback.
 - `tests/agent`: scripted synthetic prompts, tool-call validation, refusal/approval, uncertainty, provider outage.
 
-Current CI checks lint, types, formatting, unit/available Vitest tests, and build. Add database-backed integration and browser E2E jobs only when deterministic test infrastructure exists. No production secrets in CI. Member 6 records staging environment, test data provenance, and release checklist.
+Current CI checks lint, types, formatting, unit/available Vitest tests, and build. Add database-backed integration and browser E2E jobs only when deterministic test infrastructure exists. No production secrets in CI. M6 records staging environment, test data provenance, and release checklist.
 
 ## Demo and approval
 
-Demo path: student constraint → Agent plan → explicit ticket confirmation → live staff call → congestion recommendation → staff-approved announcement → test evidence. All data must be fictional. Human confirmation is mandatory for Agent ticket issuance and public announcement. Staff alone control call, skip, complete, pause, and policy changes. Any real station pilot requires permission and decisions B1–B10.
+Demo path: student constraint → Agent plan → explicit ticket confirmation → live staff call → congestion recommendation → staff-approved announcement → test evidence. All data must be fictional. Human confirmation is mandatory for Agent ticket issuance and public announcement. Staff alone control call, skip, complete, pause, and policy changes. The frozen B1–B10 rules govern the competition prototype; a real station pilot requires permission and a separate operational-policy review.
