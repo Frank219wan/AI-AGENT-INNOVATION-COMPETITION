@@ -21,7 +21,15 @@ type ServiceFailure = {
   status: number;
   message: string;
   retryAfter?: number;
+  reason?: ConflictReason;
 };
+// Non-secret reasons the owning browser needs to choose its next step.
+const CONFLICT_REASONS = [
+  "ACTIVE_TICKET",
+  "NOT_WAITING",
+  "STALE_VERSION",
+] as const;
+type ConflictReason = (typeof CONFLICT_REASONS)[number];
 type IssueSuccess = {
   ok: true;
   ticket: TicketView;
@@ -74,16 +82,29 @@ function failure(code: string, raw: unknown): ServiceFailure {
     raw.retryAfter > 0
       ? raw.retryAfter
       : undefined;
+  const rawReason =
+    code === "CONFLICT" &&
+    typeof raw === "object" &&
+    raw !== null &&
+    "reason" in raw
+      ? raw.reason
+      : undefined;
+  const reason = CONFLICT_REASONS.find((known) => known === rawReason);
   return {
     ok: false,
     code: code as ErrorCode,
     status: mapped.status,
     message: mapped.message,
     retryAfter,
+    reason,
   };
 }
 
-/** Isolated service: the public issue route remains disabled until M1/M2 review. */
+/**
+ * Browser issuance after an explicit student action. The route accepts only a
+ * same-origin request carrying the server-created cookie, so an LLM tool cannot
+ * reach it; Agent issuance must go through the separate approval flow.
+ */
 export async function issueStudentTicket(
   input: ValidatedIssueRequest,
 ): Promise<IssueSuccess | ServiceFailure> {
@@ -97,7 +118,6 @@ export async function issueStudentTicket(
   );
   const candidateDigestHex = ticketTokenDigest(candidate).toString("hex");
   const raw = await studentWriteRpc("issue_ticket_atomic_hex", {
-    p_station_id: input.stationId,
     p_browser_digest_hex: input.browserDigestHex,
     p_idempotency_key: input.idempotencyKey,
     p_fingerprint_hex: input.requestFingerprintHex,
@@ -184,6 +204,28 @@ export async function cancelStudentTicket(input: {
     result.ticket.id !== record.ticket.id ||
     result.ticket.status !== "cancelled"
   )
+    throw new Error("Cancelled ticket projection mismatch");
+  return { ok: true, ticket: result.ticket, replay: result.replay };
+}
+
+/**
+ * Cancel the waiting ticket bound to this browser cookie. Used after
+ * GET /api/tickets/me recovery, where the private token is not re-sent.
+ */
+export async function cancelBrowserTicket(input: {
+  browserDigestHex: string;
+  idempotencyKey: string;
+  expectedVersion: number;
+}): Promise<CancelSuccess | ServiceFailure> {
+  const raw = await studentWriteRpc("cancel_browser_ticket_hex", {
+    p_browser_digest_hex: input.browserDigestHex,
+    p_idempotency_key: input.idempotencyKey,
+    p_expected_version: input.expectedVersion,
+  });
+  const code = sqlCode(raw);
+  if (code !== "OK") return failure(code ?? "INTERNAL_ERROR", raw);
+  const result = cancelOk.parse(raw);
+  if (result.ticket.status !== "cancelled")
     throw new Error("Cancelled ticket projection mismatch");
   return { ok: true, ticket: result.ticket, replay: result.replay };
 }

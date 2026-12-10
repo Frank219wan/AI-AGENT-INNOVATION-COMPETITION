@@ -14,9 +14,21 @@ export function errorResponse(
   code: ApiError["error"]["code"],
   status: number,
   message: string,
+  options: { details?: Record<string, unknown>; retryAfter?: number } = {},
 ): NextResponse {
+  const headers: Record<string, string> = { ...SECURITY_HEADERS };
+  if (options.retryAfter !== undefined) {
+    headers["Retry-After"] = String(options.retryAfter);
+  }
   return NextResponse.json(
-    { error: { code, message, requestId: crypto.randomUUID() } },
-    { status, headers: SECURITY_HEADERS },
+    {
+      error: {
+        code,
+        message,
+        requestId: crypto.randomUUID(),
+        ...(options.details ? { details: options.details } : {}),
+      },
+    },
+    { status, headers },
   );
 }

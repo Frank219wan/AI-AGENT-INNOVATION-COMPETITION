@@ -1,6 +1,6 @@
 # Private ticket token and idempotent replay design
 
-**Status: proposed for M1/M2 security review.** This design implements the competition policy in [BUSINESS_RULES.md](BUSINESS_RULES.md) without storing plaintext ticket tokens. Phase 1A includes isolated token primitives, SQL migrations and local database tests, but no deployed service or live issuance route. M1/M2 security approval remains required.
+**Status: M1 security review recorded 2026-12-10 (see [below](#m1-security-review-2026-12-10)); M2 to confirm Agent-facing parts in the PR review.** This design implements the competition policy in [BUSINESS_RULES.md](BUSINESS_RULES.md) without storing plaintext ticket tokens. The browser issuance route is wired; no deployed service or external database has been touched.
 
 ## Threat and ownership model
 
@@ -44,3 +44,22 @@ Private responses use `Cache-Control: no-store` and `Referrer-Policy: no-referre
 - Planned rotation keeps old links working while old keys remain; removing a compromised key rejects those links.
 - Cookies are `HttpOnly`, `SameSite`, and production-`Secure`; CSRF, no-store, no-referrer, and log redaction are verified.
 - No plaintext token or credential appears in database rows, Realtime, LLM input/output, CI logs, or analytics.
+
+## M1 security review (2026-12-10)
+
+Scope: `POST /api/tickets`, `POST /api/tickets/{token}/cancel`, new `POST /api/tickets/me/cancel`, `issue_ticket_atomic_hex`, `cancel_waiting_ticket_hex`, new `cancel_browser_ticket_hex`.
+
+| Check               | Result                                                                                                                                                                                                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CSRF                | Same-origin `Origin` (and `Sec-Fetch-Site` when sent) plus `SameSite=Strict` HttpOnly cookie on every write.                                                                                                                                                                                          |
+| Ownership           | Issue and cookie-cancel bind to `SHA-256(cookie)`; the cookie must be a canonical 32-byte value. Credentials in the JSON body are rejected (strict schema).                                                                                                                                           |
+| Replay              | Claim keyed by station, browser digest and key; fingerprint mismatch returns `CONFLICT`; another browser can never read the first token. 20 concurrent same-key requests give one ticket.                                                                                                             |
+| Token handling      | Only the digest and key version are stored; token rederived and verified in constant time before return; only in a `no-store`, `no-referrer` body. Missing signing key fails closed with 503 before any write.                                                                                        |
+| Rate limits         | 5/browser and 120/station per minute charged in the same transaction; 429 now carries `Retry-After`.                                                                                                                                                                                                  |
+| Input limits        | **Fixed:** bodies over 1 KiB rejected; `Idempotency-Key` restricted to 16–128 visible ASCII.                                                                                                                                                                                                          |
+| Errors              | Generic messages, no stack or identifiers; non-secret `details.reason` added for `ACTIVE_TICKET`, `NOT_WAITING`, `STALE_VERSION`.                                                                                                                                                                     |
+| Database privileges | Public wrappers `security definer`, executable only by `service_role`; clock-parametrised `private.*` functions not executable by `service_role`; tested.                                                                                                                                             |
+| Human confirmation  | The route needs a browser cookie and same-origin request, so it is reached only by the student's own action in the UI. An LLM tool cannot call it; Agent issuance stays blocked until the approval flow (`POST /api/agent/issue-approval`) exists. The student UI must show an explicit confirm step. |
+| Recovery gap        | **Fixed:** `POST /api/tickets/me/cancel` cancels by cookie after `GET /api/tickets/me` recovery without reissuing the token.                                                                                                                                                                          |
+
+Still open before a live demo: verify hosting access-log redaction for `/api/tickets/*`, run the HTTP path against an approved Supabase project, and set `TICKET_TOKEN_ACTIVE_KEY_VERSION` and `TICKET_TOKEN_HMAC_KEY_V1` as server-only secrets.

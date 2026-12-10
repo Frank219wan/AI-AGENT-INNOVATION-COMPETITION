@@ -29,7 +29,10 @@ async function readRpc(
 }
 
 export async function studentWriteRpc(
-  name: "issue_ticket_atomic_hex" | "cancel_waiting_ticket_hex",
+  name:
+    | "issue_ticket_atomic_hex"
+    | "cancel_waiting_ticket_hex"
+    | "cancel_browser_ticket_hex",
   args: Record<string, string | number>,
 ): Promise<unknown> {
   const { data, error } = await serverDb().rpc(name, args);

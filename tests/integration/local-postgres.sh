@@ -130,6 +130,9 @@ node --experimental-strip-types tests/integration/token-db.mjs "$test_container"
 docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
   < tests/integration/sql/cancel_assertions.sql >/dev/null
 echo "PASS waiting-ticket cancellation, exact replay and closing boundary"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/browser_cancel_assertions.sql >/dev/null
+echo "PASS cookie-bound cancellation, ownership, replay and closing boundary"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc   'grant select on public.tickets to anon; set role anon; select count(*) from public.tickets' |
   tail -1 | grep -qx '0'
@@ -156,4 +159,17 @@ if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
   echo "Anonymous cancellation RPC execution unexpectedly allowed" >&2
   exit 1
 fi
+if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
+  "set role anon; select public.cancel_browser_ticket_hex(repeat('01',32),'unauthorized-cancel-0002',0)" >/dev/null 2>&1; then
+  echo "Anonymous cookie cancellation RPC execution unexpectedly allowed" >&2
+  exit 1
+fi
+if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
+  "set role service_role; select private.cancel_browser_ticket_at('00000000-0000-4000-8000-000000000001',decode(repeat('01',32),'hex'),'test-private-access-0002',0,clock_timestamp())" >/dev/null 2>&1; then
+  echo "Clock-parametrized cookie cancellation unexpectedly exposed to service_role" >&2
+  exit 1
+fi
+docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
+  "set role service_role; select public.cancel_browser_ticket_hex(repeat('0d',32),'service-cancel-key-0001',0)" |
+  grep -q '"NOT_FOUND"'
 echo "PASS RLS default-deny and RPC permission"

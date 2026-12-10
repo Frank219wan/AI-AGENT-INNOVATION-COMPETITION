@@ -1,5 +1,10 @@
 import { issueTicketRequestSchema } from "../../lib/contracts/queue";
 import { sameOriginWrite } from "./browser-session";
+import {
+  isJsonContentType,
+  readIdempotencyKey,
+  readSmallJson,
+} from "./request-guards";
 import { browserCredentialDigest, issueRequestFingerprint } from "./token";
 
 export interface ValidatedIssueRequest {
@@ -47,17 +52,8 @@ export async function validateIssueRequest(
       },
     };
   }
-  const idempotencyKey = request.headers.get("idempotency-key");
-  if (
-    !idempotencyKey ||
-    idempotencyKey.length < 16 ||
-    idempotencyKey.length > 128 ||
-    request.headers
-      .get("content-type")
-      ?.split(";", 1)[0]
-      .trim()
-      .toLowerCase() !== "application/json"
-  ) {
+  const idempotencyKey = readIdempotencyKey(request);
+  if (!idempotencyKey || !isJsonContentType(request)) {
     return {
       ok: false,
       error: {
@@ -67,10 +63,8 @@ export async function validateIssueRequest(
       },
     };
   }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
+  const body = await readSmallJson(request);
+  if (!body.ok) {
     return {
       ok: false,
       error: {
@@ -80,7 +74,7 @@ export async function validateIssueRequest(
       },
     };
   }
-  const parsed = issueTicketRequestSchema.safeParse(body);
+  const parsed = issueTicketRequestSchema.safeParse(body.value);
   if (!parsed.success) {
     return {
       ok: false,
