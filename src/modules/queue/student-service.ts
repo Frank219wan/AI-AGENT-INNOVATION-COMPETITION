@@ -118,6 +118,7 @@ export async function issueStudentTicket(
   );
   const candidateDigestHex = ticketTokenDigest(candidate).toString("hex");
   const raw = await studentWriteRpc("issue_ticket_atomic_hex", {
+    p_station_id: input.stationId,
     p_browser_digest_hex: input.browserDigestHex,
     p_idempotency_key: input.idempotencyKey,
     p_fingerprint_hex: input.requestFingerprintHex,

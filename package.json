@@ -19,6 +19,7 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:integration:db": "bash tests/integration/local-postgres.sh",
+    "test:http": "node tests/integration/http-flow.mjs",
     "test:agent": "vitest run tests/agent",
     "test:e2e": "playwright test",
     "smoke:llm": "node scripts/llm-smoke.mjs",
