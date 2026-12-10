@@ -144,6 +144,7 @@ export function analyzeOperations(
     .sort((first, second) => first - second);
   const sampleSize = samples.length;
   const useMedian = sampleSize >= minimumObservationsForMedian;
+  const servicePaceBasis = useMedian ? "recent_service" : "fallback";
   const middle = Math.floor(sampleSize / 2);
   const serviceMs = useMedian
     ? (samples[middle] + samples[Math.floor((sampleSize - 1) / 2)]) / 2
@@ -171,11 +172,7 @@ export function analyzeOperations(
   ];
   const waitEstimate: WaitEstimate = {
     minutes: waitMinutes,
-    basis: !serving
-      ? "insufficient_data"
-      : useMedian
-        ? "recent_service"
-        : "fallback",
+    basis: serving ? servicePaceBasis : "insufficient_data",
     sampleSize,
     remainingCalledMinutes: remainingCalledMs / minuteMs,
     dataProvenance:
@@ -249,6 +246,7 @@ export function analyzeOperations(
       expiredCount: counts.expired,
       skipRate: handledCount ? counts.skipped / handledCount : null,
       servicePaceMinutes: serviceMs / minuteMs,
+      servicePaceBasis,
       windowMinutes,
     },
     waitEstimate,

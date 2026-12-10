@@ -5,6 +5,20 @@ closing forecast from a station-scoped snapshot. `getMockOperationsReport`
 exercises the same calculation with synthetic data and adds staff
 recommendations and an announcement draft when analysis is due.
 
+## Use the read-only metrics tool
+
+`createMockOperationsMetricsTool()` returns a tool that M2’s `runAgent` can
+register for synthetic evaluation. The model supplies `{ stationId, windowMinutes }`
+and receives queue depth, service pace and its basis, skip rate, sample size
+and observation time. The staff dashboard can continue to read the full report
+from `getMockOperationsReport`.
+
+For live use, call `createOperationsMetricsTool({ stationId, readReport })` in
+the server after staff authorization. Pass the station ID from the authorized
+context and a reader for the same station and requested window. The runtime
+tool returns aggregate fields only. Announcement publication goes through
+the separate server approval workflow.
+
 ## Read the report
 
 - Waiting count is the current queue depth. The outcome counts cover the
@@ -33,6 +47,8 @@ recommendations and an announcement draft when analysis is due.
 1. From the repository root, install the locked dependencies with
    `pnpm install --frozen-lockfile`.
 2. Run `pnpm exec vitest run tests/agent/operations-agent.test.ts`.
+   Run `pnpm exec vitest run tests/agent/operations-metrics-tool.test.ts` to
+   check the read-only runtime adapter.
 3. To replay the 16:55 example on its own, run
    `pnpm exec vitest run tests/agent/operations-agent.test.ts -t "returns a closing-risk report"`.
    Expect 18 waiting, a median of two minutes from five synthetic completions,

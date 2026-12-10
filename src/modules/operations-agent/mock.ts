@@ -4,6 +4,7 @@ import {
   type OperationsOptions,
   type OperationsSnapshot,
 } from "./analytics";
+import { createOperationsMetricsTool } from "./metrics-tool";
 import { buildOperationsAdvice } from "./recommendations";
 
 const { stationId, operatingDate } = mockQueueSummary;
@@ -50,4 +51,11 @@ export function getMockOperationsReport(
     windowMinutes: input.windowMinutes,
   });
   return { ...report, ...buildOperationsAdvice(report) };
+}
+
+export function createMockOperationsMetricsTool() {
+  return createOperationsMetricsTool({
+    stationId,
+    readReport: getMockOperationsReport,
+  });
 }
