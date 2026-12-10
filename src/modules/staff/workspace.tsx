@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { COMPETITION_RULES } from "@/lib/business-rules";
+import { subscribeQueueUpdates } from "@/lib/realtime/queue-updates";
+import { createLiveStaffClient } from "./live-client";
+import { getStaffAuth } from "./staff-auth";
 import type { Announcement } from "@/lib/contracts/approvals";
 import type { StaffAction, StaffQueueSnapshot } from "@/lib/contracts/queue";
 import { StaffClientError, type StaffClient, type StaffRole } from "./client";
@@ -70,22 +79,78 @@ function Brand() {
   );
 }
 
-function DemoLogin({ onLogin }: { onLogin: (role: StaffRole) => void }) {
+function StaffLogin({
+  onDemo,
+  onSignIn,
+  authError,
+  configured,
+}: {
+  onDemo: (role: StaffRole) => void;
+  onSignIn: (email: string, password: string) => Promise<void>;
+  authError: string | null;
+  configured: boolean;
+}) {
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    setSubmitting(true);
+    try {
+      await onSignIn(
+        String(fields.get("email") ?? "").trim(),
+        String(fields.get("password") ?? ""),
+      );
+    } finally {
+      const password = form.elements.namedItem("password");
+      if (password instanceof HTMLInputElement) password.value = "";
+      setSubmitting(false);
+    }
+  }
   return (
     <main className="pf-login">
       <div className="pf-login-card">
         <Brand />
         <div className="pf-login-illustration" aria-hidden="true" />
         <h1>Staff sign-in</h1>
-        <p>
-          Choose a demo role to explore the parcel station workspace with
-          synthetic data.
-        </p>
-        <button className="pf-btn pf-primary" onClick={() => onLogin("staff")}>
+        {configured ? (
+          <form className="pf-form" onSubmit={(event) => void submit(event)}>
+            <label htmlFor="pf-email">Staff email</label>
+            <input
+              type="email"
+              id="pf-email"
+              name="email"
+              autoComplete="username"
+              required
+            />
+            <label htmlFor="pf-password">Password</label>
+            <input
+              type="password"
+              id="pf-password"
+              name="password"
+              autoComplete="current-password"
+              required
+            />
+            <button className="pf-btn pf-primary" disabled={submitting}>
+              {submitting ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+        ) : (
+          <p>Supabase sign-in is unavailable in this environment.</p>
+        )}
+        {authError && (
+          <p className="pf-notice pf-notice-error" role="alert">
+            {authError}
+          </p>
+        )}
+        <p>Try either role with synthetic data in the local demo.</p>
+        <button className="pf-btn" onClick={() => onDemo("staff")}>
           <Icon name="user" />
           Continue as staff <Icon name="arrow" size={17} />
         </button>
-        <button className="pf-btn" onClick={() => onLogin("manager")}>
+        <button className="pf-btn" onClick={() => onDemo("manager")}>
           <Icon name="settings" />
           Continue as manager <Icon name="arrow" size={17} />
         </button>
@@ -96,10 +161,12 @@ function DemoLogin({ onLogin }: { onLogin: (role: StaffRole) => void }) {
 
 function ConfirmDialog({
   confirmation,
+  blocked,
   onClose,
   onConfirm,
 }: {
   confirmation: Confirmation;
+  blocked: boolean;
   onClose: () => void;
   onConfirm: (reason: string) => void;
 }) {
@@ -169,7 +236,9 @@ function ConfirmDialog({
           </button>
           <button
             className="pf-btn pf-primary"
-            disabled={confirmation.type === "pause" && !reason.trim()}
+            disabled={
+              blocked || (confirmation.type === "pause" && !reason.trim())
+            }
           >
             {confirmation.type === "pause"
               ? "Pause issuance"
@@ -186,10 +255,12 @@ function ConfirmDialog({
 function StationSettings({
   snapshot,
   busy,
+  editable,
   onSave,
 }: {
   snapshot: StaffQueueSnapshot;
   busy: boolean;
+  editable: boolean;
   onSave: (name: string, version: number) => void;
 }) {
   const [edit, setEdit] = useState<{ name: string; version: number } | null>(
@@ -199,7 +270,7 @@ function StationSettings({
   return (
     <section className="pf-panel pf-pad pf-settings">
       <h2>Station details</h2>
-      {snapshot.role === "manager" ? (
+      {snapshot.role === "manager" && editable ? (
         <form
           className="pf-form"
           onSubmit={(e) => {
@@ -233,7 +304,10 @@ function StationSettings({
       ) : (
         <p>
           <strong>{snapshot.stationName}</strong>
-          <br />A manager can edit the station name.
+          <br />
+          {snapshot.role === "manager"
+            ? "Station name editing is unavailable in the live console."
+            : "A manager can edit the station name."}
         </p>
       )}
       <div className="pf-settings-policy">
@@ -295,7 +369,13 @@ function ShiftBanner({ snapshot }: { snapshot: StaffQueueSnapshot }) {
   );
 }
 
-function Stats({ snapshot }: { snapshot: StaffQueueSnapshot }) {
+function Stats({
+  snapshot,
+  demo,
+}: {
+  snapshot: StaffQueueSnapshot;
+  demo: boolean;
+}) {
   return (
     <section className="pf-stats" aria-label="Shift statistics">
       <div className="pf-stat">
@@ -324,7 +404,14 @@ function Stats({ snapshot }: { snapshot: StaffQueueSnapshot }) {
         </span>
         <div>
           <p>Estimated wait</p>
-          <WaitInfo snapshot={snapshot} />
+          {demo ? (
+            <WaitInfo snapshot={snapshot} />
+          ) : (
+            <>
+              <strong>—</strong>
+              <small>Metrics service pending</small>
+            </>
+          )}
         </div>
       </div>
       <div className="pf-stat">
@@ -344,10 +431,13 @@ function Stats({ snapshot }: { snapshot: StaffQueueSnapshot }) {
 function Dashboard({
   client,
   onLogout,
+  onSessionExpired,
 }: {
   client: StaffClient;
   onLogout: () => void;
+  onSessionExpired: () => void;
 }) {
+  const demo = client.kind === "demo";
   const [snapshot, setSnapshot] = useState<StaffQueueSnapshot | null>(null);
   const [view, setView] = useState<View>("overview");
   const [pending, setPending] = useState(false);
@@ -357,37 +447,131 @@ function Dashboard({
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [published, setPublished] = useState<Announcement[]>([]);
   const writing = useRef(false);
+  const generation = useRef(0);
+  const requestRefresh = useRef<() => void>(() => {});
+  const [observedAt, setObservedAt] = useState(0);
+  const [clock, setClock] = useState(Date.now);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [connected, setConnected] = useState(false);
+  const lastBoundary = useRef<string | null>(null);
+
+  function acceptSnapshot(next: StaffQueueSnapshot) {
+    const receivedAt = Date.now();
+    setObservedAt(receivedAt);
+    setClock(receivedAt);
+    setSnapshot(next);
+    setReadError(null);
+  }
 
   useEffect(() => {
     let active = true;
+    let reading = false;
+    let queued = false;
     async function refresh() {
+      if (!active || writing.current || document.hidden) return;
+      if (reading) {
+        queued = true;
+        return;
+      }
+      const requestGeneration = generation.current;
+      reading = true;
       try {
         const next = await client.queue();
-        if (active && !writing.current) setSnapshot(next);
-      } catch {
-        if (active && !writing.current)
-          setNotice({
-            text: "Could not load the queue. Refresh to try again.",
-            error: true,
-          });
+        if (active && requestGeneration === generation.current)
+          acceptSnapshot(next);
+      } catch (error) {
+        if (!active || requestGeneration !== generation.current) return;
+        if (
+          error instanceof StaffClientError &&
+          error.code === "UNAUTHENTICATED"
+        ) {
+          onSessionExpired();
+        } else {
+          if (error instanceof StaffClientError && error.code === "FORBIDDEN")
+            setSnapshot(null);
+          setReadError(
+            error instanceof StaffClientError
+              ? error.message
+              : "Could not load the queue. Refresh to try again.",
+          );
+        }
+      } finally {
+        reading = false;
+        if (queued) {
+          queued = false;
+          void refresh();
+        }
       }
     }
+    requestRefresh.current = () => void refresh();
     void refresh();
-    // A local read drives the demo countdown and applies 17:00 expiration.
-    const interval = window.setInterval(() => {
-      if (!document.hidden) void refresh();
+    const tick = window.setInterval(() => {
+      if (demo) void refresh();
+      else setClock(Date.now());
     }, 1000);
-    document.addEventListener("visibilitychange", refresh);
+    const unsubscribe = demo
+      ? undefined
+      : subscribeQueueUpdates({
+          refetch: () => void refresh(),
+          onConnectionChange: setConnected,
+        });
+    const onVisible = () => {
+      if (demo) void refresh();
+      else setClock(Date.now());
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(tick);
+      document.removeEventListener("visibilitychange", onVisible);
+      unsubscribe?.();
     };
-  }, [client]);
+  }, [client, demo, onSessionExpired]);
+
+  const now = snapshot
+    ? Date.parse(snapshot.asOf) + (demo ? 0 : Math.max(0, clock - observedAt))
+    : 0;
+  const date = snapshot?.operatingDate;
+  const openAt = date ? Date.parse(`${date}T${openingTime}:00+08:00`) : 0;
+  const closeAt = date ? Date.parse(`${date}T${closingTime}:00+08:00`) : 0;
+  const hoursOpen = Boolean(date && now >= openAt && now < closeAt);
+  const nextDayAt = date
+    ? Date.parse(`${date}T00:00:00+08:00`) + 86_400_000
+    : 0;
+  const boundary =
+    date &&
+    (now >= nextDayAt
+      ? `${date}:next-day`
+      : now >= closeAt
+        ? `${date}:close`
+        : hoursOpen
+          ? `${date}:open`
+          : `${date}:before`);
+
+  useEffect(() => {
+    if (demo || !boundary) return;
+    if (
+      lastBoundary.current &&
+      lastBoundary.current !== boundary &&
+      !document.hidden
+    ) {
+      requestRefresh.current();
+    }
+    lastBoundary.current = boundary;
+  }, [boundary, demo]);
+
+  // The backend still owns expiration and counts. Effective hours immediately
+  // gate controls while the closing read is in progress or issuance was paused.
+  const displaySnapshot =
+    snapshot && !hoursOpen && snapshot.operatingStatus !== "closed"
+      ? { ...snapshot, operatingStatus: "closed" as const }
+      : snapshot;
+  const writesBlocked = pending || Boolean(readError);
 
   async function run(operation: () => Promise<void>, success: string) {
     if (writing.current) return;
     writing.current = true;
+    generation.current++;
     setPending(true);
     setNotice(null);
     let feedback = { text: success, error: false };
@@ -403,13 +587,17 @@ function Dashboard({
       };
     }
     try {
-      setSnapshot(await client.queue());
-    } catch {
-      feedback = {
-        text: `${feedback.text} Could not refresh the queue.`,
-        error: true,
-      };
-      setSnapshot(null);
+      acceptSnapshot(await client.queue());
+    } catch (error) {
+      if (error instanceof StaffClientError && error.code === "UNAUTHENTICATED")
+        onSessionExpired();
+      if (error instanceof StaffClientError && error.code === "FORBIDDEN")
+        setSnapshot(null);
+      setReadError(
+        error instanceof StaffClientError
+          ? error.message
+          : "Could not refresh the queue.",
+      );
     }
     setNotice(feedback);
     writing.current = false;
@@ -423,7 +611,7 @@ function Dashboard({
   }
 
   function ticketAction(action: StaffAction["action"]) {
-    if (!snapshot) return;
+    if (!snapshot || !hoursOpen || writesBlocked) return;
     if (action === "call_next") {
       void run(() => client.act({ action }), "Next ticket called.");
       return;
@@ -454,6 +642,8 @@ function Dashboard({
   function confirm(reason: string) {
     if (!confirmation) return;
     setConfirmation(null);
+    if (writesBlocked || (confirmation.type !== "announcement" && !hoursOpen))
+      return;
     if (confirmation.type === "pause") {
       void run(
         () =>
@@ -469,7 +659,7 @@ function Dashboard({
         () => client.act(confirmation.action),
         `${confirmation.ticket} completed.`,
       );
-    } else {
+    } else if (client.kind === "demo") {
       void run(async () => {
         const { text, stationId, version } = confirmation;
         const handle = await client.approve({ text, stationId });
@@ -493,17 +683,19 @@ function Dashboard({
       <aside className="pf-sidebar">
         <Brand />
         <nav aria-label="Staff navigation">
-          {views.map(({ id, label, icon }) => (
-            <button
-              key={id}
-              aria-current={id === view ? "page" : undefined}
-              onClick={() => changeView(id)}
-              title={label}
-            >
-              <Icon name={icon} size={19} />
-              <span>{label}</span>
-            </button>
-          ))}
+          {views
+            .filter(({ id }) => demo || id !== "operations")
+            .map(({ id, label, icon }) => (
+              <button
+                key={id}
+                aria-current={id === view ? "page" : undefined}
+                onClick={() => changeView(id)}
+                title={label}
+              >
+                <Icon name={icon} size={19} />
+                <span>{label}</span>
+              </button>
+            ))}
         </nav>
         <div className="pf-sidebar-bottom">
           <div className="pf-side-hours">
@@ -519,12 +711,10 @@ function Dashboard({
             </span>
             <div>
               <strong>
-                Demo{" "}
-                {snapshot
-                  ? roleLabels[snapshot.role].toLowerCase()
-                  : "operator"}
+                {demo ? "Demo " : ""}
+                {snapshot ? roleLabels[snapshot.role] : "Operator"}
               </strong>
-              <small>Local session</small>
+              <small>{demo ? "Local session" : "Supabase session"}</small>
             </div>
             <button
               className="pf-icon-btn"
@@ -547,7 +737,11 @@ function Dashboard({
           <div>
             <span className="pf-demo">
               <i />
-              Local demo
+              {demo
+                ? "Local demo"
+                : connected && !readError
+                  ? "Live updates"
+                  : "Checking for updates"}
             </span>
             <button
               className="pf-icon-btn pf-mobile-logout"
@@ -566,8 +760,8 @@ function Dashboard({
               {snapshot && (
                 <p>
                   <Icon name="calendar" size={16} />
-                  {shiftDate.format(new Date(snapshot.asOf))} <span>·</span>{" "}
-                  {stationTime.format(new Date(snapshot.asOf))} MYT
+                  {shiftDate.format(new Date(now))} <span>·</span>{" "}
+                  {stationTime.format(new Date(now))} MYT
                 </p>
               )}
             </div>
@@ -583,7 +777,11 @@ function Dashboard({
               {snapshot && serving && (
                 <button
                   className="pf-btn pf-pause"
-                  disabled={pending || snapshot.operatingStatus === "closed"}
+                  disabled={
+                    writesBlocked ||
+                    !hoursOpen ||
+                    snapshot.operatingStatus === "closed"
+                  }
                   onClick={() =>
                     snapshot.operatingStatus === "paused"
                       ? void run(
@@ -613,6 +811,11 @@ function Dashboard({
               )}
             </div>
           </div>
+          {readError && (
+            <p className="pf-notice pf-notice-error" role="alert">
+              {readError}
+            </p>
+          )}
           {notice && (
             <div
               className={`pf-notice ${notice.error ? "pf-notice-error" : ""}`}
@@ -628,71 +831,80 @@ function Dashboard({
               </button>
             </div>
           )}
-          {snapshot ? (
+          {displaySnapshot ? (
             <>
               {view === "overview" && (
                 <>
-                  <ShiftBanner snapshot={snapshot} />
-                  <Stats snapshot={snapshot} />
+                  <ShiftBanner snapshot={displaySnapshot} />
+                  <Stats snapshot={displaySnapshot} demo={demo} />
                 </>
               )}
               {serving && (
                 <div className="pf-columns pf-queue-columns">
                   <QueuePanel
                     key={view}
-                    snapshot={snapshot}
+                    snapshot={displaySnapshot}
                     full={view === "queue"}
                   />
                   <div className="pf-right">
                     <CurrentTicket
-                      snapshot={snapshot}
-                      now={Date.parse(snapshot.asOf)}
-                      busy={pending}
+                      snapshot={displaySnapshot}
+                      now={now}
+                      busy={writesBlocked || !hoursOpen}
                       onAction={ticketAction}
                     />
-                    <OperationsPreview
-                      snapshot={snapshot}
-                      onOpen={() => changeView("operations")}
-                    />
+                    {demo && (
+                      <OperationsPreview
+                        snapshot={displaySnapshot}
+                        onOpen={() => changeView("operations")}
+                      />
+                    )}
                   </div>
                 </div>
               )}
-              {view === "operations" && (
+              {view === "operations" && demo && (
                 <OperationsPanel
-                  snapshot={snapshot}
+                  snapshot={displaySnapshot}
                   busy={pending}
                   published={published}
                   onReview={(text) =>
                     setConfirmation({
                       type: "announcement",
                       text,
-                      stationId: snapshot.stationId,
-                      version: snapshot.version,
+                      stationId: displaySnapshot.stationId,
+                      version: displaySnapshot.version,
                     })
                   }
                 />
               )}
               {view === "settings" && (
                 <StationSettings
-                  snapshot={snapshot}
+                  snapshot={displaySnapshot}
                   busy={pending}
-                  onSave={(name, expectedVersion) =>
-                    void run(
-                      () => client.saveSettings({ name, expectedVersion }),
-                      "Station name saved.",
-                    )
-                  }
+                  editable={demo}
+                  onSave={(name, expectedVersion) => {
+                    if (client.kind === "demo")
+                      void run(
+                        () => client.saveSettings({ name, expectedVersion }),
+                        "Station name saved.",
+                      );
+                  }}
                 />
               )}
             </>
           ) : (
-            !notice && <p role="status">Loading the station workspace…</p>
+            !notice &&
+            !readError && <p role="status">Loading the station workspace…</p>
           )}
         </main>
       </div>
       {confirmation && (
         <ConfirmDialog
           confirmation={confirmation}
+          blocked={
+            writesBlocked ||
+            (confirmation.type !== "announcement" && !hoursOpen)
+          }
           onClose={() => setConfirmation(null)}
           onConfirm={confirm}
         />
@@ -701,19 +913,130 @@ function Dashboard({
   );
 }
 
+const authConfigured = Boolean(
+  process.env.NEXT_PUBLIC_SUPABASE_URL &&
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+);
+
+function LiveStaffWorkspace({ onDemo }: { onDemo: (role: StaffRole) => void }) {
+  const [userId, setUserId] = useState<string | null | undefined>(
+    authConfigured ? undefined : null,
+  );
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [client] = useState(() =>
+    createLiveStaffClient(async () => {
+      const auth = getStaffAuth();
+      const result = await auth?.auth.getSession();
+      return result?.data.session?.access_token ?? null;
+    }),
+  );
+
+  useEffect(() => {
+    const auth = getStaffAuth();
+    if (!auth) return;
+    const { data } = auth.auth.onAuthStateChange((event, session) => {
+      if (
+        event === "INITIAL_SESSION" ||
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT" ||
+        event === "TOKEN_REFRESHED"
+      ) {
+        setUserId(session?.user.id ?? null);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function signIn(email: string, password: string) {
+    const auth = getStaffAuth();
+    if (!auth) return;
+    setAuthError(null);
+    try {
+      const { data, error } = await auth.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error || !data.session) {
+        setAuthError(
+          error?.status && error.status >= 500
+            ? "The sign-in service is unavailable. Try again shortly."
+            : "Sign-in failed. Check your email and password.",
+        );
+        return;
+      }
+      setUserId(data.session.user.id);
+    } catch {
+      setAuthError("The sign-in service is unavailable. Try again shortly.");
+    }
+  }
+
+  const expireSession = useCallback(() => {
+    setUserId(null);
+    setAuthError("Your staff session ended. Sign in again.");
+    void getStaffAuth()?.auth.signOut({ scope: "local" });
+  }, []);
+
+  async function signOut() {
+    try {
+      const result = await getStaffAuth()?.auth.signOut({ scope: "local" });
+      if (result?.error) throw result.error;
+      setUserId(null);
+      setAuthError(null);
+    } catch {
+      setAuthError("Could not sign out. Try again.");
+    }
+  }
+
+  if (userId === undefined)
+    return (
+      <main className="pf-login">
+        <p role="status">Checking your session…</p>
+      </main>
+    );
+  if (userId)
+    return (
+      <>
+        {authError && (
+          <p className="pf-notice pf-notice-error" role="alert">
+            {authError}
+          </p>
+        )}
+        <Dashboard
+          key={userId}
+          client={client}
+          onLogout={() => void signOut()}
+          onSessionExpired={expireSession}
+        />
+      </>
+    );
+  return (
+    <StaffLogin
+      onDemo={onDemo}
+      onSignIn={signIn}
+      authError={authError}
+      configured={authConfigured}
+    />
+  );
+}
+
+const ignoreDemoExpiry = () => {};
+
 export function StaffWorkspace({ demoRole }: { demoRole: StaffRole | null }) {
-  const [client, setClient] = useState<StaffClient | null>(() =>
+  const [demo, setDemo] = useState<StaffClient | null>(() =>
     demoRole ? createMockStaffClient(demoRole) : null,
   );
-  return client ? (
+  return demo ? (
     <Dashboard
-      client={client}
+      client={demo}
+      onSessionExpired={ignoreDemoExpiry}
       onLogout={() => {
         window.history.replaceState(null, "", window.location.pathname);
-        setClient(null);
+        setDemo(null);
       }}
     />
   ) : (
-    <DemoLogin onLogin={(role) => setClient(createMockStaffClient(role))} />
+    <LiveStaffWorkspace
+      onDemo={(role) => setDemo(createMockStaffClient(role))}
+    />
   );
 }

@@ -1,9 +1,17 @@
 # Staff Console
 
-Run `pnpm dev` and open `/staff`. Select a demo role or open `/staff?demo=manager` directly. No environment variables or credentials are needed.
+## Real queue on a local Supabase stack
 
-The local session starts at 14:16 Malaysia time and advances with the browser clock. Reloading or signing out resets the synthetic queue and announcements. The Staff role handles the queue and announcements. The Manager role can also edit the station display name. Operating hours stay read-only.
+Start a disposable local stack with `pnpm exec supabase start`. Put its `API_URL` and `ANON_KEY` from `pnpm exec supabase status -o env` in `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Put the local `SERVICE_ROLE_KEY` in `SUPABASE_SERVICE_ROLE_KEY` for the existing server routes. Keep the service role and passwords out of browser configuration and Git.
 
-The `StaffClient` boundary uses shared staff queue, settings and approval types. The browser-local implementation is demo data only. Integration requires an authenticated client that fetches the server role, reads queue snapshots, sends idempotency keys for queue writes and delegates exact-text approval and publication to the server. Manager settings and Operations Agent results remain mock-backed. Estimated wait and capacity use the labeled two-minute assumption until the M5 metrics adapter is available.
+Create synthetic users in local Supabase Auth and link them to the station in `staff_members` as active `staff` and `manager` through the local admin console. Then run `pnpm dev` and open `/staff`. The app uses Supabase password sign-in and reads the verified role from `GET /api/staff/queue`. Both roles can call, recall, skip after 180 seconds, complete, and pause or resume issuance. The live settings page is read-only while the manager settings endpoint is pending.
 
-Validate with `pnpm test` and `pnpm exec playwright test tests/e2e/staff.spec.ts` (run the dev server first if npm is unavailable).
+Queue reads refresh from Realtime hints, on reconnect, when the tab becomes visible, and every ten seconds while disconnected. The dashboard uses the server snapshot time for the countdown and refreshes at the operating boundaries. The server decides ticket state and expiry. An interrupted queue action is retried once with the original idempotency key. A conflict refreshes the queue for staff review.
+
+## Synthetic demo
+
+Use the demo role buttons or open `/staff?demo=manager` directly. The demo starts at 14:16 Malaysia time and resets on reload or sign-out. It also shows manager station editing, estimated metrics, and announcement approval. Those controls remain demo-only in this phase.
+
+## Verification
+
+Run `pnpm test` and `pnpm exec playwright test tests/e2e/staff.spec.ts`. The staff adapter tests cover bearer auth, verified roles, exact-key retries, conflict handling and a closed snapshot. The separate `pnpm test:http:staff` suite exercises the supported API paths on a fresh local Supabase stack during operating hours.

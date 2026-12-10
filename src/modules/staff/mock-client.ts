@@ -10,7 +10,11 @@ import {
   stationSettingsPatchSchema,
   type StaffTicketView,
 } from "@/lib/contracts/queue";
-import { StaffClientError, type StaffClient, type StaffRole } from "./client";
+import {
+  StaffClientError,
+  type DemoStaffClient,
+  type StaffRole,
+} from "./client";
 
 const STATION_ID = "00000000-0000-4000-8000-000000000001";
 const DEMO_START = Date.parse("2026-12-11T06:16:00Z");
@@ -72,7 +76,7 @@ function createFixtures() {
 export function createMockStaffClient(
   role: StaffRole,
   elapsedClock: () => number = Date.now,
-): StaffClient {
+): DemoStaffClient {
   const started = elapsedClock();
   const now = () => DEMO_START + Math.max(0, elapsedClock() - started);
   let name = "Main Campus Parcel Station";
@@ -140,7 +144,7 @@ export function createMockStaffClient(
   }
 
   return {
-    now,
+    kind: "demo",
     async queue() {
       const { at, closed, date, waiting, current, terminal } = read();
       const count = (status: StaffTicketView["status"]) =>

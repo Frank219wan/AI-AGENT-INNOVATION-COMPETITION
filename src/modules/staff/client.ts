@@ -24,13 +24,20 @@ export class StaffClientError extends Error {
   }
 }
 
-export interface StaffClient {
-  now(): number;
+interface QueueActions {
   queue(): Promise<StaffQueueSnapshot>;
   act(action: StaffAction): Promise<void>;
   setIssuance(
     request: z.infer<typeof issuanceControlRequestSchema>,
   ): Promise<void>;
+}
+
+export interface QueueClient extends QueueActions {
+  kind: "live";
+}
+
+export interface DemoStaffClient extends QueueActions {
+  kind: "demo";
   saveSettings(
     request: z.infer<typeof stationSettingsPatchSchema>,
   ): Promise<void>;
@@ -41,3 +48,5 @@ export interface StaffClient {
     request: z.infer<typeof publishAnnouncementRequestSchema>,
   ): Promise<Announcement>;
 }
+
+export type StaffClient = QueueClient | DemoStaffClient;
