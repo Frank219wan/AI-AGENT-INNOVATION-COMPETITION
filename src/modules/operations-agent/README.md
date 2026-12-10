@@ -1,0 +1,49 @@
+# Operations Agent
+
+`analyzeOperations(snapshot, options)` produces deterministic metrics and a
+closing forecast from a station-scoped snapshot. `getMockOperationsReport`
+exercises the same calculation with synthetic data and adds staff
+recommendations and an announcement draft when analysis is due.
+
+## Read the report
+
+- Waiting count is the current queue depth. The outcome counts cover the
+  selected window within the current operating day. Skip rate divides skipped
+  tickets by completed plus skipped tickets and is unavailable when that
+  denominator is zero.
+- The estimator uses the latest 20 valid same-day call-to-completion durations.
+  It uses their median from five observations and an explicitly labelled
+  two-minute assumption below five. A called ticket contributes its estimated
+  remaining service time.
+- Congestion level follows queue depth. High or critical queue depth and a
+  time-to-call of at least 30 minutes can trigger analysis independently.
+  Pass the dashboard’s active state and the last analysis timestamp for the
+  same station to enforce the ten-minute cooldown. Update that timestamp after
+  analysis runs. Metrics stay available during cooldown.
+- Waiting capacity counts full service slots after the current call. A slot
+  ending at 17:00 misses closing. Estimated unserved waiting customers and the
+  current call’s closing risk are forecasts. Expired outcomes come from the
+  supplied backend records or synthetic fixture.
+- A draft carries exact text and `requiresStaffApproval: true`. Staff approval
+  and publication belong to the server’s announcement workflow. The mock
+  report has no server or provider dependency.
+
+## Verify the mock workflow
+
+1. From the repository root, install the locked dependencies with
+   `pnpm install --frozen-lockfile`.
+2. Run `pnpm exec vitest run tests/agent/operations-agent.test.ts`.
+3. To replay the 16:55 example on its own, run
+   `pnpm exec vitest run tests/agent/operations-agent.test.ts -t "returns a closing-risk report"`.
+   Expect 18 waiting, a median of two minutes from five synthetic completions,
+   one minute remaining on the current call, a 37-minute time-to-call, high
+   congestion, five minutes until closing, one waiting slot, 17 waiting
+   customers at risk, and a draft for staff approval.
+4. Run `pnpm format:check` and `NEXT_TELEMETRY_DISABLED=1 pnpm check` for
+   repository-wide verification.
+
+The live integration still needs M1’s staff metrics and approval services, M2’s
+runtime handoff, and M4’s dashboard to supply the active state and cooldown
+timestamp. Use the server’s observation time for `asOf`. If multiple dashboards
+can start analysis, claim the station’s cooldown in shared state before
+invoking the runtime so those dashboards cannot trigger duplicate runs.
