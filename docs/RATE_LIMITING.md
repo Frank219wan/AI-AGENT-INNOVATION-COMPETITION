@@ -1,6 +1,6 @@
 # PostgreSQL distributed rate limiting design
 
-**Status: proposed for M1 backend review, with M2 reviewing Agent-request integration.** Use PostgreSQL atomic counters for the competition MVP. This uses the existing Supabase PostgreSQL dependency and avoids adding Redis or another service. No table, function, or external database has been changed.
+**Status: proposed for M1 backend review, with M2 reviewing Agent-request integration.** Use PostgreSQL atomic counters for the competition MVP. This uses the existing Supabase PostgreSQL dependency and avoids adding Redis or another service. The Phase 1A branch contains a bucket table and SQL functions tested only in disposable local PostgreSQL; no external database has been changed.
 
 ## Policy and buckets
 

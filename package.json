@@ -18,6 +18,8 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
+    "test:integration:db": "bash tests/integration/local-postgres.sh",
+    "test:http": "node tests/integration/http-flow.mjs",
     "test:agent": "vitest run tests/agent",
     "test:e2e": "playwright test",
     "smoke:llm": "node scripts/llm-smoke.mjs",
@@ -41,6 +43,7 @@
     "eslint-config-next": "16.5.1",
     "prettier": "^3.0.0",
     "prettier-plugin-tailwindcss": "^0.7.0",
+    "supabase": "^3.5.0",
     "tailwindcss": "4.3.5",
     "typescript": "^5.0.0",
     "vitest": "^4.0.0"

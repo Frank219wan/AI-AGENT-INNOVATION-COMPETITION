@@ -22,6 +22,7 @@ export const ticketViewSchema = z.object({
   id: z.string().uuid(),
   displayNumber: z.string(),
   status: ticketStatusSchema,
+  version: z.number().int().nonnegative(),
   peopleAhead: z.number().int().nonnegative().nullable(),
   calledAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
@@ -35,6 +36,9 @@ export const issueTicketRequestSchema = z.strictObject({
 export const issueTicketResponseSchema = z.object({
   ticket: ticketViewSchema,
   token: ticketTokenSchema,
+});
+export const cancelTicketRequestSchema = z.strictObject({
+  expectedVersion: z.number().int().nonnegative(),
 });
 export const staffActionSchema = z.strictObject({
   action: z.enum(["call_next", "recall", "skip", "complete"]),
