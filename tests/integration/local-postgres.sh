@@ -133,6 +133,10 @@ echo "PASS waiting-ticket cancellation, exact replay and closing boundary"
 docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
   < tests/integration/sql/browser_cancel_assertions.sql >/dev/null
 echo "PASS cookie-bound cancellation, ownership, replay and closing boundary"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/staff_action_assertions.sql >/dev/null
+echo "PASS staff call/recall/skip/complete/pause, FIFO, replay, versions, closing, auth"
+bash tests/integration/staff-concurrency.sh "$test_container" "$test_output"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc   'grant select on public.tickets to anon; set role anon; select count(*) from public.tickets' |
   tail -1 | grep -qx '0'
@@ -173,3 +177,18 @@ docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
   "set role service_role; select public.cancel_browser_ticket_hex(repeat('0d',32),'service-cancel-key-0001',0)" |
   grep -q '"NOT_FOUND"'
 echo "PASS RLS default-deny and RPC permission"
+for denied in \
+  "set role anon; select public.staff_queue_action('00000000-0000-4000-8000-0000000000a2','call_next',null,null,'anon-staff-call-0001')" \
+  "set role authenticated; select public.staff_queue_snapshot('00000000-0000-4000-8000-0000000000a2')" \
+  "set role authenticated; select public.staff_set_issuance('00000000-0000-4000-8000-0000000000a2',true,'x',null)" \
+  "set role service_role; select private.staff_queue_action_at('00000000-0000-4000-8000-0000000000a2','call_next',null,null,'svc-private-call-001',clock_timestamp())"; do
+  if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc "$denied" >/dev/null 2>&1; then
+    echo "Staff RPC unexpectedly allowed: $denied" >&2
+    exit 1
+  fi
+done
+docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
+  "set role service_role; select public.staff_queue_snapshot('00000000-0000-4000-8000-0000000000a4')" |
+  grep -q '"FORBIDDEN"'
+echo "PASS staff RPC permissions"
+node --experimental-strip-types tests/integration/rpc-signatures.mjs "$test_container"

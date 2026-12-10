@@ -6,6 +6,7 @@ import {
   type QueueSummary,
   type TicketView,
 } from "@/lib/contracts/queue";
+import { RPC_SIGNATURES, type RpcArgs, type RpcName } from "./rpc-signatures";
 
 let client: SupabaseClient | null = null;
 
@@ -19,25 +20,43 @@ function serverDb(): SupabaseClient {
   return client;
 }
 
-async function readRpc(
-  name: string,
-  args?: Record<string, string>,
+/** Calls an RPC with exactly the parameter names locked in rpc-signatures.ts. */
+export async function callRpc<N extends RpcName>(
+  name: N,
+  ...args: (typeof RPC_SIGNATURES)[N] extends readonly [] ? [] : [RpcArgs<N>]
 ): Promise<unknown> {
-  const { data, error } = await serverDb().rpc(name, args);
-  if (error) throw new Error("Database read failed");
+  const { data, error } = await serverDb().rpc(name, args[0]);
+  if (error) throw new Error("Database call failed");
   return data;
 }
 
-export async function studentWriteRpc(
-  name:
+const readRpc = callRpc;
+
+export async function studentWriteRpc<
+  N extends
     | "issue_ticket_atomic_hex"
     | "cancel_waiting_ticket_hex"
     | "cancel_browser_ticket_hex",
-  args: Record<string, string | number>,
-): Promise<unknown> {
+>(name: N, args: RpcArgs<N>): Promise<unknown> {
   const { data, error } = await serverDb().rpc(name, args);
   if (error) throw new Error("Database write failed");
   return data;
+}
+
+/**
+ * Verifies a Supabase Auth access token with the Auth server and returns the
+ * user id. Staff membership and role are checked separately inside each RPC.
+ */
+export async function verifyAuthAccessToken(
+  accessToken: string,
+): Promise<string | null> {
+  const { data, error } = await serverDb().auth.getUser(accessToken);
+  if (error) {
+    // 4xx: invalid or expired token. Anything else: Auth is unavailable.
+    if (typeof error.status === "number" && error.status < 500) return null;
+    throw new Error("Auth verification unavailable");
+  }
+  return data.user?.id ?? null;
 }
 
 export async function readQueueSummary(): Promise<QueueSummary | null> {
