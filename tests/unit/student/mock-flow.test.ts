@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createStudentRuntime } from "../../../src/modules/student/services/runtime";
+import { selectStudentMode } from "../../../src/modules/student/services/runtime";
 import { mockQueueReadApi } from "../../../src/lib/mocks/client";
 import { loadSharedSeed } from "../../../src/modules/student/adapters/shared";
 import {
@@ -60,9 +60,9 @@ describe("M3 synthetic ticket flows", () => {
       expect(() => new StudentMock({ seed, clock })).toThrow(
         "disabled in production",
       );
-      await expect(createStudentRuntime()).rejects.toThrow(
-        "only in local development",
-      );
+      expect(
+        selectStudentMode("production", "?runtime=mock&demo=waiting"),
+      ).toBe("live");
     } finally {
       vi.unstubAllEnvs();
     }

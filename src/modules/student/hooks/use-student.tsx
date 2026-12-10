@@ -27,10 +27,18 @@ export function StudentProvider({
 }) {
   const [runtime, setRuntime] = useState<StudentRuntime | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const creation = useRef<{
+    factory: typeof createRuntime;
+    result: Promise<StudentRuntime>;
+  } | null>(null);
   useEffect(() => {
     let disposed = false;
     let stop: (() => void) | undefined;
-    void createRuntime()
+    // Strict Mode replays effects. Consume/scrub a private URL fragment once,
+    // and let the surviving effect start that same runtime.
+    if (creation.current?.factory !== createRuntime)
+      creation.current = { factory: createRuntime, result: createRuntime() };
+    void creation.current.result
       .then((value) => {
         if (!disposed) {
           stop = value.start();
@@ -71,7 +79,11 @@ export function useStudent() {
     runtime.sync.getSnapshot,
     runtime.sync.getSnapshot,
   );
-  return { ...runtime, ...state };
+  const href = (path: string) =>
+    runtime.demo
+      ? `${path}?${new URLSearchParams({ runtime: "mock", ...(runtime.demo.scenario === "home" ? {} : { demo: runtime.demo.scenario }) })}`
+      : path;
+  return { ...runtime, ...state, href };
 }
 export function useStudentAction() {
   const { sync } = useStudent();

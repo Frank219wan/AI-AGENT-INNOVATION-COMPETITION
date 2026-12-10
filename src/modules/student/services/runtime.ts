@@ -1,13 +1,23 @@
 import type { StudentRuntime } from "../types";
 
-// Until Frank approves real services, production fails closed before importing
-// any mock composition. A Live factory can implement StudentRuntime directly.
+export function selectStudentMode(
+  environment: string | undefined,
+  search: string,
+) {
+  const params = new URLSearchParams(search);
+  return environment === "development" &&
+    (params.get("runtime") === "mock" || params.has("demo"))
+    ? "mock"
+    : "live";
+}
+
 export async function createStudentRuntime(): Promise<StudentRuntime> {
-  if (process.env.NODE_ENV !== "development") {
-    throw new Error(
-      "The student demo is available only in local development. Live integration is not configured.",
-    );
+  if (
+    selectStudentMode(process.env.NODE_ENV, window.location.search) === "mock"
+  ) {
+    const { createBrowserDemo } = await import("../mocks/browser-runtime");
+    return createBrowserDemo();
   }
-  const { createBrowserDemo } = await import("../mocks/browser-runtime");
-  return createBrowserDemo();
+  const { createLiveRuntime } = await import("./live-runtime");
+  return createLiveRuntime();
 }

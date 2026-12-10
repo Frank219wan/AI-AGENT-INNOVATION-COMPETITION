@@ -1,14 +1,10 @@
 import type { QueueSummary, TicketView } from "@/lib/contracts/queue";
-import type { TicketStatus } from "@/lib/contracts/common";
+import type { TicketStatus, ApiError } from "@/lib/contracts/common";
 import type { StudentSync } from "./services/realtime";
 
-// Temporary M3 presentation boundary until reviewed v1.1 contracts reach main.
-// These are UI/demo types, never a replacement shared or HTTP contract.
-export type StudentTicketStatus = TicketStatus | "expired";
-export interface StudentTicket extends Omit<TicketView, "status"> {
-  status: StudentTicketStatus;
-  version: number;
-}
+// Presentation aliases now consume the approved main contracts directly.
+export type StudentTicketStatus = TicketStatus;
+export type StudentTicket = TicketView;
 export interface StudentSnapshot {
   queue: QueueSummary;
   ticket: StudentTicket | null;
@@ -22,6 +18,7 @@ export interface StudentSnapshot {
   };
   asOf: string;
   persistenceAvailable: boolean;
+  writePending?: string | null;
 }
 export interface StudentApi {
   // Live adapters must abort their transport when this signal is aborted.
@@ -34,6 +31,9 @@ export interface StudentApi {
     ticketId: string;
     expectedVersion: number;
   }): Promise<StudentTicket>;
+  pendingWriteMessage?(): string | null;
+  retryPending?(): Promise<StudentTicket>;
+  privateTicketLink?(ticketId: string): string | null;
 }
 export interface Clock {
   now(): Date;
@@ -71,12 +71,14 @@ export interface StudentRuntime {
   sync: StudentSync;
   start(): () => void;
   demo?: StudentDemoPort;
+  agentAvailable?: boolean;
 }
 export interface SyntheticStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
 export type StudentErrorCode =
+  | ApiError["error"]["code"]
   | "NETWORK"
   | "CONFLICT"
   | "STATION_CLOSED"
@@ -91,6 +93,7 @@ export class StudentError extends Error {
   constructor(
     public readonly code: StudentErrorCode,
     message: string,
+    public readonly retryAt?: number,
   ) {
     super(message);
     this.name = "StudentError";

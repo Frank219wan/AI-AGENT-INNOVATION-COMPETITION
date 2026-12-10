@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import type { StudentTicketStatus } from "../types";
 import { Icon } from "./icon";
@@ -42,7 +42,8 @@ const descriptions: Record<
   },
 };
 export function StudentTicketPage() {
-  const { snapshot, api } = useStudent();
+  const { snapshot, api, href, demo } = useStudent();
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
   const action = useStudentAction();
   const dialog = useRef<HTMLDialogElement>(null);
   if (!snapshot) return <LoadingState />;
@@ -56,11 +57,13 @@ export function StudentTicketPage() {
         <p className={styles.eyebrow}>YOUR CAMPUS PASS</p>
         <h1>Your next pickup starts here.</h1>
         <p>
-          No synthetic ticket is saved in this browser yet.
+          {demo
+            ? "No synthetic ticket is saved in this browser yet."
+            : "No active ticket was recovered. If your ticket is terminal or your cookie was lost, reopen your private link."}
           <br />
           Join during opening hours and we’ll keep your place.
         </p>
-        <Link href="/student" className={styles.primaryButton}>
+        <Link href={href("/student")} className={styles.primaryButton}>
           Check the queue <Icon name="arrow" />
         </Link>
       </section>
@@ -82,11 +85,13 @@ export function StudentTicketPage() {
         </div>
         <span className={styles.outlineBadge}>
           <Icon name="shield" size={16} />{" "}
-          {activeTicket
+          {activeTicket && activeTicket.id === ticket.id
             ? snapshot.persistenceAvailable
               ? "Saved in this browser"
               : "Saved for this session only"
-            : "Last ticket · inactive"}
+            : ticket.status === "waiting" || ticket.status === "called"
+              ? "Private ticket link"
+              : "Last ticket · inactive"}
         </span>
       </div>
       {near && (
@@ -127,7 +132,11 @@ export function StudentTicketPage() {
             <p>
               {ticket.status === "waiting" && !snapshot.persistenceAvailable
                 ? "Keep this page open. This ticket is stored only for this session; refresh recovery is unavailable."
-                : description.detail}
+                : !demo &&
+                    ticket.status === "waiting" &&
+                    activeTicket?.id !== ticket.id
+                  ? "Keep your private link safe. Reopen that link to recover this ticket if you refresh or leave this page."
+                  : description.detail}
             </p>
           </div>
           <div className={styles.ticketTear} />
@@ -141,7 +150,9 @@ export function StudentTicketPage() {
           </div>
           <div className={styles.ticketBarcode} aria-hidden="true" />
           <p className={styles.barcodeCaption}>
-            SYNTHETIC CAMPUS PASS · NOT A PARCEL RECEIPT
+            {demo
+              ? "SYNTHETIC CAMPUS PASS · NOT A PARCEL RECEIPT"
+              : "QUEUE TICKET · NOT A PARCEL RECEIPT"}
           </p>
         </section>
         <section className={styles.ticketSide}>
@@ -199,11 +210,42 @@ export function StudentTicketPage() {
               Cancel my ticket
             </button>
           ) : (
-            <Link href="/student" className={styles.secondaryButton}>
+            <Link href={href("/student")} className={styles.secondaryButton}>
               Back to the queue <Icon name="arrow" size={18} />
             </Link>
           )}
-          <Link href="/student/assistant" className={styles.ticketAssistant}>
+          {api.privateTicketLink?.(ticket.id) && (
+            <button
+              className={styles.secondaryButton}
+              onClick={() => {
+                const link = api.privateTicketLink?.(ticket.id);
+                if (!navigator.clipboard) {
+                  setLinkNotice(
+                    "Clipboard access is unavailable. Keep this page open; the private link was not copied.",
+                  );
+                  return;
+                }
+                if (link)
+                  void navigator.clipboard.writeText(link).then(
+                    () =>
+                      setLinkNotice(
+                        "Private link copied. Keep it private; it grants access to this ticket.",
+                      ),
+                    () =>
+                      setLinkNotice(
+                        "Clipboard access failed. Keep this page open; the private link was not copied.",
+                      ),
+                  );
+              }}
+            >
+              Copy private ticket link
+            </button>
+          )}
+          {linkNotice && <p role="status">{linkNotice}</p>}
+          <Link
+            href={href("/student/assistant")}
+            className={styles.ticketAssistant}
+          >
             <Icon name="spark" />
             <span>
               Need help planning your pickup?

@@ -155,9 +155,11 @@ export class StudentSync {
           error: null,
           confirmedWrite: null,
           uncertainWrite:
-            this.state.uncertainWrite && !snapshot.activeTicket
-              ? this.state.uncertainWrite
-              : null,
+            snapshot.writePending !== undefined
+              ? snapshot.writePending
+              : this.state.uncertainWrite && !snapshot.activeTicket
+                ? this.state.uncertainWrite
+                : null,
         });
       })
       .catch((cause) => {
@@ -225,6 +227,8 @@ export class StudentSync {
   start() {
     if (this.started) return;
     this.started = true;
+    const pending = this.api.pendingWriteMessage?.();
+    if (pending) this.publish({ uncertainWrite: pending });
     this.unsubscribe = this.realtime.subscribe((event) => {
       if (event.kind === "connection") {
         this.publish({ connected: event.connected });

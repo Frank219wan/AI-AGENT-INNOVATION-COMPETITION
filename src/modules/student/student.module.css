@@ -2243,3 +2243,150 @@
     animation: none;
   }
 }
+
+/* Concept C is scoped to the newly required confirmation only. */
+.issueDialog {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 540px);
+  max-width: 100%;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border: 1px solid #e4d7c5;
+  border-radius: 26px 26px 0 0;
+  padding: 24px;
+  background: #fff9ef;
+  color: #34251d;
+  box-shadow: 0 -12px 64px #34251d26;
+}
+.issueDialog::backdrop {
+  background: #291d1866;
+}
+.issueDialog h2 {
+  margin: 12px 0;
+  font-size: clamp(24px, 5vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+.issueDialog p {
+  margin: 14px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.issueDialog .eyebrow {
+  color: #985037;
+  font-size: 10px;
+}
+.issueDialogTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.issueDialogIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: #f8e1c8;
+  color: #9b421c;
+}
+.issueClose {
+  border: 1px solid #e4d7c5;
+  border-radius: 50%;
+  background: transparent;
+  color: #34251d;
+  font-size: 28px;
+  width: 44px;
+  height: 44px;
+}
+.issueStation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e4d7c5;
+  border-radius: 16px;
+  background: #fffdf8;
+}
+.issueStation strong {
+  font-size: 16px;
+}
+.issueStation span {
+  font-size: 12px;
+  border-radius: 20px;
+  padding: 6px 10px;
+  background: #e2f1e8;
+  color: #245b49;
+}
+.issueNumbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 20px 4px;
+}
+.issueNumbers small {
+  display: block;
+  color: #6f574a;
+  font-size: 12px;
+}
+.issueNumbers strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+.issueClosing {
+  display: flex;
+  gap: 10px;
+  border-radius: 14px;
+  background: #f7ecd9;
+  padding: 14px;
+}
+.issueClosing svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.issueActions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 12px;
+  margin-top: 22px;
+}
+.issueNotNow,
+.issueConfirm {
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.issueNotNow {
+  border: 1px solid #cdb59d;
+  background: transparent;
+  color: #4f3628;
+}
+.issueConfirm {
+  border: 1px solid #c4511f;
+  background: #c4511f;
+  color: #fffdf8;
+}
+.issueConfirm:hover:not(:disabled) {
+  background: #aa3f13;
+}
+.issueDialog button:focus-visible {
+  outline: 3px solid #245b49;
+  outline-offset: 3px;
+}
+@media (min-width: 768px) {
+  .issueDialog {
+    inset: 0;
+    margin: auto;
+    width: min(540px, calc(100% - 40px));
+    border-radius: 26px;
+    padding: 28px;
+  }
+}

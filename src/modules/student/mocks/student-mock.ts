@@ -3,10 +3,7 @@ import {
   queueSummarySchema,
   ticketViewSchema,
 } from "../../../lib/contracts/queue";
-import {
-  idempotencyKeySchema,
-  ticketStatusSchema,
-} from "../../../lib/contracts/common";
+import { idempotencyKeySchema } from "../../../lib/contracts/common";
 import {
   isActive,
   StudentError,
@@ -20,12 +17,9 @@ import { isOpen, stationDate, stationMinutes } from "../utilities/time";
 import type { loadSharedSeed } from "../adapters/shared";
 import { withAbort } from "../utilities/async";
 
-// M3-only persistence validation. Reuses shared fields and adds the one pending
-// presentation status/version; this is not an HTTP schema or authentication.
-const localTicketSchema = ticketViewSchema.extend({
-  status: z.enum([...ticketStatusSchema.options, "expired"]),
-  version: z.number().int().nonnegative(),
-});
+// M3-only persistence validation reuses the now-approved shared TicketView.
+// This journal is synthetic state, not browser recovery authentication.
+const localTicketSchema = ticketViewSchema;
 const stateSchema = z.object({
   queue: queueSummarySchema,
   tickets: z.array(localTicketSchema),

@@ -4,7 +4,7 @@ import { StudentShell } from "../../modules/student/components/shell";
 
 export const metadata: Metadata = {
   title: "Student Space · ParcelFlow AI",
-  description: "Plan your campus parcel pickup. Local synthetic student demo.",
+  description: "Plan your campus parcel pickup and recover your queue ticket.",
   referrer: "no-referrer",
 };
 export default function StudentLayout({

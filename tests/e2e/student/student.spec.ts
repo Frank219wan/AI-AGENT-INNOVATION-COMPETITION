@@ -9,6 +9,16 @@ test.use({
   viewport: { width: 390, height: 844 },
   reducedMotion: "reduce",
 });
+async function demoGoto(page: Page, route: string) {
+  const url = new URL(route, "http://localhost:3000");
+  url.searchParams.set("runtime", "mock");
+  await page.goto(url.pathname + url.search);
+}
+async function confirmIssue(page: Page) {
+  await page
+    .getByRole("button", { name: "Confirm & Get Ticket", exact: true })
+    .click();
+}
 async function evidence(page: Page, name: string, info: TestInfo) {
   const directory = process.env.STUDENT_SCREENSHOT_DIR;
   if (directory) fs.mkdirSync(directory, { recursive: true });
@@ -58,7 +68,7 @@ async function noOverflow(page: Page) {
 test("ordinary issuance prevents duplicate clicks, restores on refresh, and cancels only after confirmation", async ({
   page,
 }, info) => {
-  await page.goto("/student");
+  await demoGoto(page, "/student");
   await loaded(page);
   await evidence(page, "01-mobile-home", info);
   await page
@@ -69,7 +79,8 @@ test("ordinary issuance prevents duplicate clicks, restores on refresh, and canc
         button.click();
       }
     });
-  await expect(page).toHaveURL(/\/student\/ticket$/);
+  await confirmIssue(page);
+  await expect(page).toHaveURL(/\/student\/ticket\?runtime=mock$/);
   await expect(page.getByTestId("ticket-number")).toHaveText("A024");
   const identity = await page
     .getByRole("region", { name: "Your ticket" })
@@ -105,13 +116,13 @@ test("ordinary issuance prevents duplicate clicks, restores on refresh, and canc
 test("waiting approach alert uses <=3; zero remains waiting", async ({
   page,
 }, info) => {
-  await page.goto("/student/ticket?demo=waiting");
+  await demoGoto(page, "/student/ticket?demo=waiting");
   await loaded(page);
   await expect(
     page.getByText("Only 3 people ahead.", { exact: false }),
   ).toBeVisible();
   await evidence(page, "02-mobile-ticket-waiting", info);
-  await page.goto("/student/ticket?demo=next");
+  await demoGoto(page, "/student/ticket?demo=next");
   await loaded(page);
   await expect(
     page.getByText("You’re next in line.", { exact: true }),
@@ -126,7 +137,7 @@ test("waiting approach alert uses <=3; zero remains waiting", async ({
 test("called and expired snapshots expose no cancellation controls", async ({
   page,
 }, info) => {
-  await page.goto("/student/ticket?demo=called");
+  await demoGoto(page, "/student/ticket?demo=called");
   await loaded(page);
   await expect(
     page.getByRole("heading", { name: "It’s your turn." }),
@@ -135,7 +146,7 @@ test("called and expired snapshots expose no cancellation controls", async ({
     page.getByRole("button", { name: "Cancel my ticket" }),
   ).toHaveCount(0);
   await evidence(page, "03-mobile-ticket-called", info);
-  await page.goto("/student/ticket?demo=expired");
+  await demoGoto(page, "/student/ticket?demo=expired");
   await loaded(page);
   await expect(
     page.getByRole("heading", { name: "A fresh start next time." }),
@@ -149,13 +160,13 @@ test("called and expired snapshots expose no cancellation controls", async ({
 test("closed/paused stations disable issuance and explain why", async ({
   page,
 }) => {
-  await page.goto("/student?demo=closed");
+  await demoGoto(page, "/student?demo=closed");
   await loaded(page);
   await expect(
     page.getByRole("button", { name: "Get a Ticket", exact: true }),
   ).toBeDisabled();
   await expect(page.getByText("Closed for today")).toBeVisible();
-  await page.goto("/student?demo=paused");
+  await demoGoto(page, "/student?demo=paused");
   await loaded(page);
   await expect(
     page.getByRole("button", { name: "Get a Ticket", exact: true }),
@@ -165,7 +176,7 @@ test("closed/paused stations disable issuance and explain why", async ({
   ).toBeVisible();
 });
 test("network failure has a working retry", async ({ page }) => {
-  await page.goto("/student?demo=network-error");
+  await demoGoto(page, "/student?demo=network-error");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "couldn’t refresh",
   );
@@ -176,19 +187,20 @@ test("network failure has a working retry", async ({ page }) => {
 test("failed issuance can retry without allocating a duplicate ticket", async ({
   page,
 }) => {
-  await page.goto("/student?demo=issue-error");
+  await demoGoto(page, "/student?demo=issue-error");
   await loaded(page);
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+  await confirmIssue(page);
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
     "No ticket was issued",
   );
-  await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await confirmIssue(page);
   await expect(page.getByTestId("ticket-number")).toHaveText("A024");
 });
 test("cancellation conflict refreshes the actual version and position", async ({
   page,
 }) => {
-  await page.goto("/student/ticket?demo=conflict");
+  await demoGoto(page, "/student/ticket?demo=conflict");
   await loaded(page);
   await page.getByRole("button", { name: "Cancel my ticket" }).click();
   await page.getByRole("button", { name: "Yes, cancel ticket" }).click();
@@ -208,7 +220,7 @@ test("assistant proposes without issuing and reports the actual result only afte
   page,
   context,
 }, info) => {
-  await page.goto("/student/assistant");
+  await demoGoto(page, "/student/assistant");
   await loaded(page);
   await evidence(page, "05-mobile-ai-assistant", info);
   await page
@@ -221,7 +233,7 @@ test("assistant proposes without issuing and reports the actual result only afte
     page.getByRole("button", { name: "Confirm ticket" }),
   ).toBeEnabled();
   const observer = await context.newPage();
-  await observer.goto("/student/ticket");
+  await demoGoto(observer, "/student/ticket");
   await expect(
     observer.getByRole("heading", { name: "Your next pickup starts here." }),
   ).toBeVisible();
@@ -241,14 +253,14 @@ test("assistant proposes without issuing and reports the actual result only afte
   await expect(page.getByTestId("ticket-number")).toHaveText("A024");
 });
 test("decline never issues a ticket", async ({ page }) => {
-  await page.goto("/student/assistant");
+  await demoGoto(page, "/student/assistant");
   await loaded(page);
   await page
     .getByRole("button", { name: "Can I get a ticket now?", exact: true })
     .click();
   await page.getByRole("button", { name: "Decline", exact: true }).click();
   await expect(page.getByRole("log")).toContainText("Proposal declined");
-  await page.goto("/student/ticket");
+  await demoGoto(page, "/student/ticket");
   await expect(
     page.getByRole("heading", { name: "Your next pickup starts here." }),
   ).toBeVisible();
@@ -256,7 +268,7 @@ test("decline never issues a ticket", async ({ page }) => {
 test("a new conversation after cancellation and reload issues a fresh ticket", async ({
   page,
 }) => {
-  await page.goto("/student/assistant");
+  await demoGoto(page, "/student/assistant");
   await loaded(page);
   await page
     .getByRole("button", { name: "Can I get a ticket now?", exact: true })
@@ -274,7 +286,7 @@ test("a new conversation after cancellation and reload issues a fresh ticket", a
   await expect(
     page.getByRole("heading", { name: "Plans change. That’s okay." }),
   ).toBeVisible();
-  await page.goto("/student/assistant");
+  await demoGoto(page, "/student/assistant");
   await loaded(page);
   await page
     .getByRole("button", { name: "Can I get a ticket now?", exact: true })
@@ -286,7 +298,7 @@ test("a new conversation after cancellation and reload issues a fresh ticket", a
 });
 test("expired proposals require a fresh proposal", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/student/assistant");
+  await demoGoto(page, "/student/assistant");
   await loaded(page);
   await page
     .getByRole("button", { name: "Can I get a ticket now?", exact: true })
@@ -303,7 +315,7 @@ test("expired proposals require a fresh proposal", async ({ page }) => {
   ).toHaveCount(0);
 });
 test("Agent failure preserves ordinary ticketing", async ({ page }) => {
-  await page.goto("/student/assistant?demo=agent-unavailable");
+  await demoGoto(page, "/student/assistant?demo=agent-unavailable");
   await loaded(page);
   await page
     .getByRole("button", { name: "How long is the queue?", exact: true })
@@ -313,11 +325,12 @@ test("Agent failure preserves ordinary ticketing", async ({ page }) => {
   );
   await page.getByRole("link", { name: "Use ordinary ticketing" }).click();
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await confirmIssue(page);
   await expect(page.getByTestId("ticket-number")).toHaveText("A024");
 });
 test("closing boundary expires a visible waiting ticket", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/student/ticket?demo=waiting");
+  await demoGoto(page, "/student/ticket?demo=waiting");
   await loaded(page);
   await expect(
     page.getByRole("button", { name: "Cancel my ticket" }),
@@ -338,9 +351,10 @@ test("closing boundary expires a visible waiting ticket", async ({ page }) => {
 test("next-day reload does not restore an active old ticket and restarts at A001", async ({
   page,
 }) => {
-  await page.goto("/student");
+  await demoGoto(page, "/student");
   await loaded(page);
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await confirmIssue(page);
   await expect(page.getByTestId("ticket-number")).toHaveText("A024");
   await page.evaluate(() =>
     localStorage.setItem(
@@ -357,12 +371,13 @@ test("next-day reload does not restore an active old ticket and restarts at A001
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to the queue" }).click();
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await confirmIssue(page);
   await expect(page.getByTestId("ticket-number")).toHaveText("A001");
 });
 test("demo disconnect/reconnect shows freshness state and refetches", async ({
   page,
 }) => {
-  await page.goto("/student/ticket?demo=waiting");
+  await demoGoto(page, "/student/ticket?demo=waiting");
   await loaded(page);
   await page.getByText("Synthetic demo controls", { exact: false }).click();
   await page.getByRole("button", { name: "Disconnect demo" }).click();
@@ -386,7 +401,7 @@ for (const width of [375, 390, 430, 768, 1440]) {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(route);
+      await demoGoto(page, route);
       await loaded(page);
       await noOverflow(page);
       const navigation = page.getByRole("navigation", {
@@ -403,6 +418,7 @@ for (const width of [375, 390, 430, 768, 1440]) {
         await page
           .getByRole("button", { name: "Get a Ticket", exact: true })
           .click();
+        await confirmIssue(page);
         await expect(page.getByTestId("ticket-number")).toHaveText("A024");
       } else if (route.includes("ticket")) {
         await page.getByRole("button", { name: "Cancel my ticket" }).click();
@@ -417,7 +433,7 @@ for (const width of [375, 390, 430, 768, 1440]) {
       }
       await noOverflow(page);
       await navigation.getByRole("link", { name: "Home", exact: true }).click();
-      await expect(page).toHaveURL(/\/student$/);
+      await expect(page).toHaveURL(/\/student\?runtime=mock(?:&demo=[\w-]+)?$/);
       expect(errors).toEqual([]);
       if (width === 1440 && route === "/student")
         await evidence(page, "07-desktop-home", info);
@@ -428,7 +444,7 @@ for (const width of [375, 390, 430, 768, 1440]) {
 test("readable storage with failed writes retains issue and cancellation in the session", async ({
   page,
 }) => {
-  await page.goto("/student");
+  await demoGoto(page, "/student");
   await loaded(page);
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
@@ -436,6 +452,7 @@ test("readable storage with failed writes retains issue and cancellation in the 
     };
   });
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await confirmIssue(page);
   await expect(page.getByTestId("ticket-number")).toHaveText("A024");
   const ticket = page.getByRole("region", { name: "Your ticket" });
   const id = await ticket.getAttribute("data-ticket-id");
@@ -477,7 +494,8 @@ for (const agent of [false, true]) {
   test(`${agent ? "Agent" : "ordinary"} confirmed issue survives failed follow-up read and recovers the same ticket`, async ({
     page,
   }) => {
-    await page.goto(
+    await demoGoto(
+      page,
       `${agent ? "/student/assistant" : "/student"}?demo=issue-read-error`,
     );
     await loaded(page);
@@ -489,10 +507,12 @@ for (const agent of [false, true]) {
       await expect(page.getByRole("log")).toContainText(
         "Your synthetic ticket is A024",
       );
-    } else
+    } else {
       await page
         .getByRole("button", { name: "Get a Ticket", exact: true })
         .click();
+      await confirmIssue(page);
+    }
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
       "couldn’t refresh",
     );
@@ -525,7 +545,7 @@ for (const agent of [false, true]) {
 test("confirmed cancellation survives failed follow-up read", async ({
   page,
 }) => {
-  await page.goto("/student/ticket?demo=cancel-read-error");
+  await demoGoto(page, "/student/ticket?demo=cancel-read-error");
   await loaded(page);
   const id = await page
     .getByRole("region", { name: "Your ticket" })
@@ -557,9 +577,11 @@ test("confirmed cancellation survives failed follow-up read", async ({
 test("unknown write without recovered evidence never claims success or permits another issue", async ({
   page,
 }) => {
-  await page.goto("/student?demo=issue-unknown-empty");
+  await demoGoto(page, "/student?demo=issue-unknown-empty");
   await loaded(page);
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await confirmIssue(page);
+  await page.getByRole("button", { name: "Close ticket confirmation" }).click();
   await expect(
     page.getByText("No success has been assumed.", { exact: false }),
   ).toBeVisible();
@@ -581,16 +603,32 @@ test("unknown write without recovered evidence never claims success or permits a
 test("unknown committed write is reported only after authoritative recovery", async ({
   page,
 }) => {
-  await page.goto("/student?demo=issue-unknown");
+  await page.clock.install();
+  await demoGoto(page, "/student?demo=issue-unknown");
   await loaded(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await confirmIssue(page);
+  // Preflight + issue each take 280ms; stop before the recovery read resolves.
+  await page.clock.runFor(600);
+  await page.getByRole("button", { name: "Close ticket confirmation" }).click();
   await expect(
     page.getByText("No success has been assumed.", { exact: false }),
   ).toBeVisible();
+  await page.clock.runFor(300);
   await page
     .getByRole("link", { name: "View my ticket · A024", exact: true })
     .click();
   await expect(page.getByTestId("ticket-number")).toHaveText("A024");
+  const id = await page
+    .getByRole("region", { name: "Your ticket" })
+    .getAttribute("data-ticket-id");
+  expect(id).toBeTruthy();
+  await page.reload();
+  await page.clock.runFor(600);
+  await expect(
+    page.getByRole("region", { name: "Your ticket" }),
+  ).toHaveAttribute("data-ticket-id", id!);
   await expect(
     page.getByText("No success has been assumed.", { exact: false }),
   ).toHaveCount(0);

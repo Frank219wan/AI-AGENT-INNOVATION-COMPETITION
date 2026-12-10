@@ -6,10 +6,13 @@ import { Icon } from "./icon";
 import styles from "../student.module.css";
 
 export function LoadingState() {
+  const { error, loading } = useStudent();
   return (
     <div className={styles.loadingState} role="status">
-      <span className={styles.loader} />
-      Connecting you to your campus queue…
+      {loading && <span className={styles.loader} />}
+      {!loading && error
+        ? "Student service unavailable. Use Retry refresh above; no Mock fallback is active."
+        : "Connecting you to your campus queue…"}
     </div>
   );
 }
@@ -19,8 +22,11 @@ export function Freshness() {
     <div className={styles.freshness}>
       <span>
         <i className={connected ? styles.onlineDot : styles.offlineDot} />
-        {demo ? "Demo updates " : "Updates "}
-        {connected ? "connected" : "disconnected"}
+        {demo
+          ? `Demo updates ${connected ? "connected" : "disconnected"}`
+          : connected
+            ? "Live updates connected"
+            : "HTTP updates · Realtime unavailable"}
         {snapshot && (
           <small>
             <time dateTime={snapshot.asOf}>

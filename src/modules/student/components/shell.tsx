@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useStudent } from "../hooks/use-student";
+import { useStudent, useStudentAction } from "../hooks/use-student";
 import { formatTime } from "../utilities/time";
 import { Icon, type IconName } from "./icon";
 import styles from "../student.module.css";
@@ -24,11 +24,14 @@ export function StudentShell({ children }: { children: ReactNode }) {
     demo,
     confirmedWrite,
     uncertainWrite,
+    api,
+    href,
   } = useStudent();
+  const recovery = useStudentAction();
   const nav = links.map((link) => (
     <Link
       key={link.href}
-      href={link.href}
+      href={href(link.href)}
       aria-current={pathname === link.href ? "page" : undefined}
       className={pathname === link.href ? styles.navActive : styles.navLink}
     >
@@ -43,7 +46,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <aside className={styles.sidebar}>
-        <Link href="/student" className={styles.brand}>
+        <Link href={href("/student")} className={styles.brand}>
           <span className={styles.logoMark}>
             <Icon name="box" size={26} />
           </span>
@@ -66,7 +69,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
             <br />
             Plan your pickup with AI.
           </p>
-          <Link href="/student/assistant">
+          <Link href={href("/student/assistant")}>
             Meet your assistant <Icon name="arrow" size={16} />
           </Link>
         </div>
@@ -88,7 +91,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
           </span>
         </header>
         <div className={styles.mobileBrand}>
-          <Link href="/student" className={styles.brand}>
+          <Link href={href("/student")} className={styles.brand}>
             <span className={styles.logoMark}>
               <Icon name="box" />
             </span>
@@ -112,10 +115,28 @@ export function StudentShell({ children }: { children: ReactNode }) {
             <div className={styles.warningBanner} role="status">
               {uncertainWrite} No success has been assumed. Do not request
               another ticket.{" "}
-              <button disabled={loading} onClick={() => void sync.refresh()}>
-                Retry recovery
+              <button
+                disabled={loading || recovery.busy}
+                onClick={() => {
+                  if (api.retryPending)
+                    void recovery.run(async () =>
+                      sync.acceptTicket(await api.retryPending!()),
+                    );
+                  else void sync.refresh();
+                }}
+              >
+                {recovery.busy
+                  ? "Recovering…"
+                  : api.retryPending
+                    ? "Retry same request"
+                    : "Retry recovery"}
               </button>
             </div>
+          )}
+          {recovery.error && (
+            <p className={styles.errorBanner} role="alert">
+              {recovery.error}
+            </p>
           )}
           {error && (
             <div className={styles.errorBanner} role="alert">
@@ -129,11 +150,12 @@ export function StudentShell({ children }: { children: ReactNode }) {
           )}
           {!connected && (
             <div className={styles.warningBanner} role="status">
-              Connection interrupted. Data may be stale. Visible ticket pages
-              refresh every 10 seconds.
+              {demo
+                ? "Connection interrupted. Data may be stale. Visible ticket pages refresh every 10 seconds."
+                : "Live Realtime is not connected. Use HTTP refresh; visible ticket pages poll every 10 seconds. No simulated events are presented as live updates."}
             </div>
           )}
-          {snapshot && !snapshot.persistenceAvailable && (
+          {demo && snapshot && !snapshot.persistenceAvailable && (
             <div className={styles.warningBanner}>
               Browser storage is unavailable. This synthetic ticket lasts only
               for this session; refresh recovery is unavailable.

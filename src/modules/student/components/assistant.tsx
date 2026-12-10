@@ -23,13 +23,17 @@ const suggestions = [
   "Will I have enough time before closing?",
 ];
 export function StudentAssistant() {
-  const { agent, clock, snapshot, uncertainWrite } = useStudent();
+  const { agent, clock, snapshot, uncertainWrite, href, demo, agentAvailable } =
+    useStudent();
   const action = useStudentAction();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
       role: "assistant",
-      text: "Hi, I’m your pickup co-pilot. Tell me about your day and I’ll help you find a good moment to collect your parcel. What’s on your mind?",
+      text:
+        agentAvailable === false
+          ? "Live Personal Agent integration is not connected. Use ordinary ticketing from Home; no chat request can issue a ticket here."
+          : "Hi, I’m your pickup co-pilot. Tell me about your day and I’ll help you find a good moment to collect your parcel. What’s on your mind?",
     },
   ]);
   const [input, setInput] = useState("");
@@ -50,7 +54,7 @@ export function StudentAssistant() {
     setMessages((current) => [...current, item]);
   }
   function ask(text: string, isRetry = false) {
-    if (!text.trim() || action.busy) return;
+    if (!text.trim() || action.busy || agentAvailable === false) return;
     void action.run(async () => {
       if (!isRetry) append({ role: "user", text: text.trim() });
       setInput("");
@@ -88,7 +92,8 @@ export function StudentAssistant() {
           <p>A plan that fits around your day, not the other way around.</p>
         </div>
         <span className={styles.outlineBadge}>
-          <Icon name="spark" size={16} /> Synthetic assistant
+          <Icon name="spark" size={16} />{" "}
+          {demo ? "Synthetic assistant" : "Personal Agent · not connected"}
         </span>
       </div>
       <div className={styles.assistantGrid}>
@@ -100,10 +105,21 @@ export function StudentAssistant() {
             <div>
               <h2 id="chat-heading">AI Pickup Assistant</h2>
               <span>
-                <i className={styles.onlineDot} /> Here to help you plan
+                <i
+                  className={
+                    agentAvailable === false
+                      ? styles.offlineDot
+                      : styles.onlineDot
+                  }
+                />{" "}
+                {agentAvailable === false
+                  ? "Live connection unavailable"
+                  : "Here to help you plan"}
               </span>
             </div>
-            <span className={styles.chatMock}>MOCK</span>
+            <span className={styles.chatMock}>
+              {demo ? "MOCK" : "UNAVAILABLE"}
+            </span>
           </div>
           <div
             ref={scroll}
@@ -114,7 +130,9 @@ export function StudentAssistant() {
             aria-relevant="additions"
           >
             <div className={styles.chatDate}>
-              TODAY · SYNTHETIC CONVERSATION
+              {demo
+                ? "TODAY · SYNTHETIC CONVERSATION"
+                : "PERSONAL AGENT · NOT CONNECTED"}
             </div>
             {messages.map((message) => (
               <div
@@ -224,7 +242,7 @@ export function StudentAssistant() {
                   New proposal
                 </button>
               )}
-              <Link href="/student">Use ordinary ticketing</Link>
+              <Link href={href("/student")}>Use ordinary ticketing</Link>
             </div>
           )}
           <div className={styles.composerArea}>
@@ -239,11 +257,14 @@ export function StudentAssistant() {
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="Tell me about your day…"
                 autoComplete="off"
+                disabled={agentAvailable === false}
               />
               <button
                 type="submit"
                 aria-label="Send message"
-                disabled={!input.trim() || action.busy}
+                disabled={
+                  !input.trim() || action.busy || agentAvailable === false
+                }
               >
                 <Icon name="send" size={20} />
               </button>
@@ -262,7 +283,7 @@ export function StudentAssistant() {
               {suggestions.map((text, index) => (
                 <button
                   key={text}
-                  disabled={action.busy}
+                  disabled={action.busy || agentAvailable === false}
                   onClick={() => ask(text)}
                 >
                   <Icon
@@ -290,12 +311,21 @@ export function StudentAssistant() {
               </p>
             </div>
             <p>
-              Advice uses a synthetic queue and an assumed service duration. No
-              real LLM or live campus service is connected.
+              {demo
+                ? "Advice uses a synthetic queue and an assumed service duration. No real LLM or live campus service is connected."
+                : "Queue data uses the HTTP service. Live Personal Agent and LLM integration are not enabled."}
             </p>
             <Freshness />
           </section>
-          <Link href="/student/ticket" className={styles.secondaryButton}>
+          {agentAvailable === false && (
+            <Link href={href("/student")} className={styles.secondaryButton}>
+              Use ordinary ticketing
+            </Link>
+          )}
+          <Link
+            href={href("/student/ticket")}
+            className={styles.secondaryButton}
+          >
             View My Ticket <Icon name="arrow" size={18} />
           </Link>
         </aside>

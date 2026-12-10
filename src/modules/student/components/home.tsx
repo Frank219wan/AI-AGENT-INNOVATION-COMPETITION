@@ -1,18 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import { Icon } from "./icon";
 import { EstimateNote, Freshness, LoadingState } from "./common";
+import { IssueConfirmation } from "./issue-confirmation";
+import { StudentError } from "../types";
 import styles from "../student.module.css";
 
 export function StudentHome() {
-  const { snapshot, api, uncertainWrite } = useStudent();
+  const { snapshot, api, uncertainWrite, href, demo } = useStudent();
   const action = useStudentAction();
   const requestKey = useRef<string | null>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  useEffect(() => {
+    if (!uncertainWrite) requestKey.current = null;
+  }, [uncertainWrite]);
   if (!snapshot) return <LoadingState />;
   const { queue, activeTicket, estimate } = snapshot;
   const closed = queue.operatingStatus === "closed";
@@ -25,6 +31,27 @@ export function StudentHome() {
   function issue() {
     void action.write(
       async () => {
+        const latest = await api.read();
+        if (latest.activeTicket)
+          throw new StudentError(
+            "CONFLICT",
+            "You already have an active ticket. Close this sheet and open My Ticket.",
+          );
+        if (latest.queue.operatingStatus !== "open")
+          throw new StudentError(
+            latest.queue.operatingStatus === "paused"
+              ? "ISSUANCE_PAUSED"
+              : "STATION_CLOSED",
+            "Ticketing is no longer open. No issue request was sent.",
+          );
+        if (
+          latest.queue.stationId !== queue.stationId ||
+          latest.queue.operatingDate !== queue.operatingDate
+        )
+          throw new StudentError(
+            "PROPOSAL_CHANGED",
+            "The station or operating date changed. Review a fresh confirmation.",
+          );
         requestKey.current ??= `student-direct-${crypto.randomUUID()}`;
         return api.issue({
           stationId: queue.stationId,
@@ -33,7 +60,8 @@ export function StudentHome() {
       },
       () => {
         requestKey.current = null;
-        router.push("/student/ticket");
+        confirmation.current?.close();
+        router.push(href("/student/ticket"));
       },
     );
   }
@@ -135,13 +163,11 @@ export function StudentHome() {
               </span>
             </div>
           </div>
-          {action.error && (
-            <p className={styles.inlineError} role="alert">
-              {action.error}
-            </p>
-          )}
           {activeTicket ? (
-            <Link href="/student/ticket" className={styles.primaryButton}>
+            <Link
+              href={href("/student/ticket")}
+              className={styles.primaryButton}
+            >
               <Icon name="ticket" /> View my ticket ·{" "}
               {activeTicket.displayNumber}
               <Icon name="arrow" />
@@ -149,7 +175,11 @@ export function StudentHome() {
           ) : (
             <button
               className={styles.primaryButton}
-              onClick={issue}
+              onClick={() => {
+                action.clearError();
+                if (!confirmation.current?.open)
+                  confirmation.current?.showModal();
+              }}
               disabled={
                 closed || paused || action.busy || Boolean(uncertainWrite)
               }
@@ -165,7 +195,9 @@ export function StudentHome() {
               : paused
                 ? queue.pauseReason
                 : snapshot.persistenceAvailable
-                  ? "No sign-up. Your synthetic ticket stays in this browser."
+                  ? demo
+                    ? "No sign-up. Your synthetic ticket stays in this browser."
+                    : "No sign-up. Recovery uses this site's secure browser cookie."
                   : "No sign-up. Ticket is kept for this session only."}
           </p>
           <EstimateNote />
@@ -195,11 +227,16 @@ export function StudentHome() {
             <Icon name="spark" size={18} />
             <p>Let’s look at the queue and closing time together.</p>
           </div>
-          <Link href="/student/assistant" className={styles.assistantButton}>
+          <Link
+            href={href("/student/assistant")}
+            className={styles.assistantButton}
+          >
             Ask AI Pickup Assistant <Icon name="arrow" size={18} />
           </Link>
           <span className={styles.promoFootnote}>
-            Synthetic conversations. You’re always in control.
+            {demo
+              ? "Synthetic conversations. You’re always in control."
+              : "Live Personal Agent integration is not yet available."}
           </span>
         </aside>
       </div>
@@ -226,6 +263,15 @@ export function StudentHome() {
           </div>
         </div>
       </section>
+      <IssueConfirmation
+        dialogRef={confirmation}
+        snapshot={snapshot}
+        busy={action.busy}
+        error={action.error}
+        uncertain={Boolean(uncertainWrite)}
+        onConfirm={issue}
+        onClose={action.clearError}
+      />
     </>
   );
 }
