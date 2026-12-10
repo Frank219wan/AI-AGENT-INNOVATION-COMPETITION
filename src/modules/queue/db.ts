@@ -36,7 +36,8 @@ export async function studentWriteRpc<
   N extends
     | "issue_ticket_atomic_hex"
     | "cancel_waiting_ticket_hex"
-    | "cancel_browser_ticket_hex",
+    | "cancel_browser_ticket_hex"
+    | "issue_ticket_with_approval_hex",
 >(name: N, args: RpcArgs<N>): Promise<unknown> {
   const { data, error } = await serverDb().rpc(name, args);
   if (error) throw new Error("Database write failed");

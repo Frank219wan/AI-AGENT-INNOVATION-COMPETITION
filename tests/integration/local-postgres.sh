@@ -137,6 +137,19 @@ docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
   < tests/integration/sql/staff_action_assertions.sql >/dev/null
 echo "PASS staff call/recall/skip/complete/pause, FIFO, replay, versions, closing, auth"
 bash tests/integration/staff-concurrency.sh "$test_container" "$test_output"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/realtime_assertions.sql >/dev/null
+docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
+  "set role anon; select count(*) from public.station_realtime" | tail -1 | grep -qx '1'
+if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
+  "set role anon; update public.station_realtime set version=0" >/dev/null 2>&1; then
+  echo "Anonymous realtime write unexpectedly allowed" >&2
+  exit 1
+fi
+echo "PASS realtime version mirror: synced on writes, anon read-only, no private columns"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/approval_assertions.sql >/dev/null
+echo "PASS Agent write approvals: actor/text binding, 120 s expiry, single use, atomic consume"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc   'grant select on public.tickets to anon; set role anon; select count(*) from public.tickets' |
   tail -1 | grep -qx '0'
@@ -181,6 +194,10 @@ for denied in \
   "set role anon; select public.staff_queue_action('00000000-0000-4000-8000-0000000000a2','call_next',null,null,'anon-staff-call-0001')" \
   "set role authenticated; select public.staff_queue_snapshot('00000000-0000-4000-8000-0000000000a2')" \
   "set role authenticated; select public.staff_set_issuance('00000000-0000-4000-8000-0000000000a2',true,'x',null)" \
+  "set role anon; select public.create_issue_approval_hex('00000000-0000-4000-8000-000000000001',repeat('01',32))" \
+  "set role authenticated; select public.publish_announcement('00000000-0000-4000-8000-0000000000a2',gen_random_uuid(),'x',null,true)" \
+  "set role anon; select * from public.agent_approvals" \
+  "set role service_role; select private.issue_ticket_with_approval_at('00000000-0000-4000-8000-000000000001',decode(repeat('01',32),'hex'),gen_random_uuid(),'svc-private-issue-01',decode(repeat('02',32),'hex'),gen_random_uuid(),decode(repeat('03',32),'hex'),'v1',clock_timestamp())" \
   "set role service_role; select private.staff_queue_action_at('00000000-0000-4000-8000-0000000000a2','call_next',null,null,'svc-private-call-001',clock_timestamp())"; do
   if docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc "$denied" >/dev/null 2>&1; then
     echo "Staff RPC unexpectedly allowed: $denied" >&2
@@ -190,5 +207,5 @@ done
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc \
   "set role service_role; select public.staff_queue_snapshot('00000000-0000-4000-8000-0000000000a4')" |
   grep -q '"FORBIDDEN"'
-echo "PASS staff RPC permissions"
+echo "PASS staff and approval RPC permissions"
 node --experimental-strip-types tests/integration/rpc-signatures.mjs "$test_container"

@@ -43,6 +43,25 @@ export const RPC_SIGNATURES = {
     "p_reason",
     "p_expected_version",
   ],
+  issue_ticket_with_approval_hex: [
+    "p_station_id",
+    "p_browser_digest_hex",
+    "p_approval_id",
+    "p_idempotency_key",
+    "p_fingerprint_hex",
+    "p_ticket_id",
+    "p_token_digest_hex",
+    "p_key_version",
+  ],
+  create_issue_approval_hex: ["p_station_id", "p_browser_digest_hex"],
+  create_announcement_approval: ["p_auth_user_id", "p_station_id", "p_text"],
+  publish_announcement: [
+    "p_auth_user_id",
+    "p_approval_id",
+    "p_text",
+    "p_expected_version",
+    "p_via_agent",
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RpcName = keyof typeof RPC_SIGNATURES;
