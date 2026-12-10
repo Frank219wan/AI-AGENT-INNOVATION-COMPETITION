@@ -1,6 +1,6 @@
 # ParcelFlow AI
 
-Foundation for a six-person hackathon prototype: one parcel station, one shared queue, a student collection agent, and a staff operations agent. The application currently contains a starter page, health endpoint, contracts, and synthetic fixtures. Queue, authentication, realtime, and Agent behavior are **not implemented**.
+Foundation for a six-person hackathon prototype: one parcel station, one shared queue, a student collection agent, and a staff operations agent. Business Rules v1.1 fixes daily operation at 14:00–17:00 Asia/Kuala_Lumpur and expires unfinished tickets at closing. The Phase 1A backend branch adds versioned SQL migrations, a browser-session bootstrap, read adapters, and isolated atomic-issuance/token primitives. Live issuance remains blocked pending M1/M2 security review; staff actions, Supabase Auth integration, Realtime and Agent behavior are **not implemented**.
 
 ## Start locally
 
@@ -17,7 +17,7 @@ Foundation for a six-person hackathon prototype: one parcel station, one shared 
 - [Frozen competition business rules](docs/BUSINESS_RULES.md) and [typed policy defaults](src/lib/business-rules.ts)
 - [Architecture](docs/ARCHITECTURE.md), [API contract](docs/API_CONTRACT.md), and [database schema](docs/DATABASE_SCHEMA.md)
 - [Team ownership](docs/TEAM_RESPONSIBILITIES.md), [development plan](docs/DEVELOPMENT_PLAN.md), and [Codex instructions](AGENTS.md)
-- [Phase 1 handoff](docs/PHASE1_HANDOFF.md), [ticket token design](docs/TICKET_TOKEN_SECURITY.md), [rate limiting design](docs/RATE_LIMITING.md), [environment checklist](docs/ENVIRONMENT_READINESS.md), and [LLM smoke test](docs/LLM_SMOKE_TEST.md)
+- [Phase 1 handoff](docs/PHASE1_HANDOFF.md), [Phase 1A backend handoff](docs/PHASE1A_BACKEND_HANDOFF.md), [ticket token design](docs/TICKET_TOKEN_SECURITY.md), [rate limiting design](docs/RATE_LIMITING.md), [environment checklist](docs/ENVIRONMENT_READINESS.md), and [LLM smoke test](docs/LLM_SMOKE_TEST.md)
 
 The source documents are in the repository root. The competition handbook governs submission requirements; the newer bilingual plan proposes the competition MVP; the original PRD provides queue requirements. The team leader's B1–B10 development decisions are frozen in `docs/BUSINESS_RULES.md`. They apply to the competition prototype only; a real station must approve its own operating policy before a pilot.
 
