@@ -170,6 +170,17 @@ describe("Personal Agent synthetic evaluation", () => {
     expect(result.issueProposal?.requiresHumanConfirmation).toBe(true);
   });
 
+  it("does not claim an availability mismatch when none was supplied", async () => {
+    const readOnly = await consult({ availability: [], wantsTicket: false });
+    expect(readOnly.issueProposal).toBeNull();
+    expect(readOnly.warnings.join(" ")).not.toContain("does not fit");
+    const askingForTicket = await consult({ availability: [] });
+    expect(askingForTicket.issueProposal).toBeNull();
+    expect(askingForTicket.warnings.join(" ")).toContain(
+      "Provide a current-day availability window",
+    );
+  });
+
   it("requires explicit confirmation and delegates actual approval to the server", async () => {
     const proposal = (await consult({})).issueProposal!;
     const service = {

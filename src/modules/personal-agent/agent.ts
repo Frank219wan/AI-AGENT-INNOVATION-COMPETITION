@@ -162,7 +162,11 @@ export async function consultPersonalAgent(input: {
     warnings.push(
       `Service before ${closeLabel} is unlikely; unfinished tickets expire at closing and do not carry over.`,
     );
-  if (callAt && !suggestedWindow)
+  if (input.wantsTicket && input.availability.length === 0)
+    warnings.push(
+      "Provide a current-day availability window before requesting a ticket.",
+    );
+  else if (callAt && input.availability.length > 0 && !suggestedWindow)
     warnings.push(
       "The estimated call time does not fit a supplied availability window. No slot is reserved.",
     );
