@@ -10,7 +10,7 @@ test.use({
 async function openConfirmation(page: Page) {
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
   await expect(
-    page.getByRole("dialog", { name: "Ready to join the queue?" }),
+    page.getByRole("dialog", { name: "Join the queue?" }),
   ).toBeVisible();
 }
 async function confirm(page: Page) {
@@ -76,7 +76,7 @@ test("confirm bootstraps HttpOnly cookie once, coalesces duplicate clicks and re
   await page.getByRole("button", { name: "Cancel my ticket" }).click();
   await page.getByRole("button", { name: "Yes, cancel ticket" }).click();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
   expect(state.writes.at(-1)?.path).toBe("/api/tickets/me/cancel");
   expect(state.writes.at(-1)?.body).toEqual({ expectedVersion: 7 });
@@ -199,7 +199,7 @@ test("cancel version conflict preserves authority and never claims cancellation"
     page.getByRole("heading", { name: "It’s your turn." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toHaveCount(0);
   expect(f.state.writes.at(-1)?.body).toEqual({ expectedVersion: 7 });
 });
@@ -220,7 +220,7 @@ test("private fragment reads historical ticket, removes credential from URL and 
   await page.getByRole("button", { name: "Cancel my ticket" }).click();
   await page.getByRole("button", { name: "Yes, cancel ticket" }).click();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
   expect(f.state.writes.at(-1)?.path).toBe(
     `/api/tickets/${privateToken}/cancel`,

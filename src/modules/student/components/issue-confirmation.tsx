@@ -1,10 +1,9 @@
 "use client";
-
 import type { RefObject } from "react";
 import type { StudentSnapshot } from "../types";
+import { LocaleSwitcher, useLocale } from "../i18n/provider";
 import { Icon } from "./icon";
 import styles from "../student.module.css";
-
 export function IssueConfirmation({
   dialogRef,
   snapshot,
@@ -23,6 +22,7 @@ export function IssueConfirmation({
   onClose(): void;
 }) {
   const { queue, activeTicket, estimate } = snapshot;
+  const { t, feedback } = useLocale();
   const open = queue.operatingStatus === "open";
   return (
     <dialog
@@ -30,126 +30,102 @@ export function IssueConfirmation({
       className={styles.issueDialog}
       aria-labelledby="issue-confirm-heading"
       aria-describedby="issue-confirm-warning"
-      onCancel={(event) => {
-        if (busy) event.preventDefault();
+      onCancel={(e) => {
+        if (busy) e.preventDefault();
       }}
       onClose={onClose}
-      onKeyDown={(event) => {
-        if (event.key !== "Tab") return;
-        const controls =
-          event.currentTarget.querySelectorAll<HTMLButtonElement>(
-            "button:not(:disabled)",
-          );
-        const first = controls[0];
-        const last = controls[controls.length - 1];
+      onKeyDown={(e) => {
+        if (e.key !== "Tab") return;
+        const controls = e.currentTarget.querySelectorAll<HTMLButtonElement>(
+          "button:not(:disabled)",
+        );
+        const first = controls[0],
+          last = controls[controls.length - 1];
         if (
-          (!event.shiftKey && document.activeElement === last) ||
-          (event.shiftKey && document.activeElement === first)
+          (!e.shiftKey && document.activeElement === last) ||
+          (e.shiftKey && document.activeElement === first)
         ) {
-          event.preventDefault();
-          (event.shiftKey ? last : first)?.focus();
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
         }
       }}
-      onClick={(event) => {
-        if (!busy && event.target === event.currentTarget) {
-          const box = event.currentTarget.getBoundingClientRect();
+      onClick={(e) => {
+        if (!busy && e.target === e.currentTarget) {
+          const b = e.currentTarget.getBoundingClientRect();
           if (
-            event.clientX < box.left ||
-            event.clientX > box.right ||
-            event.clientY < box.top ||
-            event.clientY > box.bottom
+            e.clientX < b.left ||
+            e.clientX > b.right ||
+            e.clientY < b.top ||
+            e.clientY > b.bottom
           )
             dialogRef.current?.close();
         }
       }}
     >
-      <div className={styles.issueDialogTop}>
-        <span className={styles.issueDialogIcon}>
-          <Icon name="ticket" size={28} />
-        </span>
+      <div className={styles.dialogTop}>
+        <LocaleSwitcher />
         <button
           type="button"
-          className={styles.issueClose}
-          aria-label="Close ticket confirmation"
+          className={styles.closeButton}
+          aria-label={t("confirm.close")}
           disabled={busy}
           onClick={() => dialogRef.current?.close()}
         >
           ×
         </button>
       </div>
-      <p className={styles.eyebrow}>YOUR NEXT PICKUP</p>
-      <h2 id="issue-confirm-heading">Ready to join the queue?</h2>
-      <p>
-        Review the queue before taking a ticket. Nothing is issued until you
-        confirm.
-      </p>
-      <div className={styles.issueStation}>
+      <h2 id="issue-confirm-heading">{t("confirm.title")}</h2>
+      <p>{t("confirm.detail")}</p>
+      <div className={styles.confirmStation}>
         <strong>{queue.stationName}</strong>
-        <span>
-          {open
-            ? "Open for pickup"
-            : queue.operatingStatus === "paused"
-              ? "Ticketing paused"
-              : "Station closed"}
-        </span>
+        <span>{t(`status.${queue.operatingStatus}`)}</span>
       </div>
-      <div className={styles.issueNumbers}>
+      <dl className={styles.queueMetrics}>
         <div>
-          <small>People waiting</small>
-          <strong>{queue.waitingCount}</strong>
+          <dt>{t("queue.waiting")}</dt>
+          <dd>{queue.waitingCount}</dd>
         </div>
         <div>
-          <small>Estimated time to call</small>
-          <strong>{open ? `~${estimate.minutes} min` : "Unavailable"}</strong>
+          <dt>{t("queue.wait")}</dt>
+          <dd>
+            {open
+              ? `~${t("duration.minutes", { count: estimate.minutes })}`
+              : "—"}
+          </dd>
         </div>
-      </div>
-      <p className={styles.issueClosing} id="issue-confirm-warning">
+      </dl>
+      <p className={styles.dialogWarning} id="issue-confirm-warning">
         <Icon name="clock" size={20} />
-        <span>
-          Closes at <strong>5:00 PM · Kuala Lumpur time</strong>. Unfinished
-          waiting or called tickets expire at closing and do not carry over to
-          another day. Estimates exclude travel and your own service time.
-        </span>
+        <span>{t("confirm.warning")}</span>
       </p>
       {activeTicket && (
         <p role="status">
-          You already have active ticket {activeTicket.displayNumber}. Close
-          this sheet and open My Ticket; no new request will be sent.
+          {t("confirm.active", { number: activeTicket.displayNumber })}
         </p>
       )}
-      {!open && (
-        <p role="status">
-          Ticketing changed while you were reviewing. No ticket can be issued
-          now.
-        </p>
-      )}
-      {uncertain && (
-        <p role="status">
-          The previous request needs recovery. Close this sheet and use Retry
-          same request; do not request another ticket.
-        </p>
-      )}
+      {!open && <p role="status">{t("confirm.closed")}</p>}
+      {uncertain && <p role="status">{t("confirm.unknown")}</p>}
       {error && (
         <p role="alert" className={styles.inlineError}>
-          {error}
+          {feedback(error)}
         </p>
       )}
-      <div className={styles.issueActions}>
+      <div className={styles.dialogActions}>
         <button
           type="button"
-          className={styles.issueNotNow}
+          className={styles.secondaryButton}
           disabled={busy}
           onClick={() => dialogRef.current?.close()}
         >
-          Not Now
+          {t("confirm.no")}
         </button>
         <button
           type="button"
-          className={styles.issueConfirm}
+          className={styles.primaryButton}
           disabled={busy || !open || Boolean(activeTicket) || uncertain}
           onClick={onConfirm}
         >
-          {busy ? "Getting your ticket…" : "Confirm & Get Ticket"}
+          {t(busy ? "home.issue.busy" : "confirm.yes")}
         </button>
       </div>
     </dialog>

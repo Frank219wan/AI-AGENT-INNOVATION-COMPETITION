@@ -1,8 +1,76 @@
-# M3 student frontend — Ticket HTTP integration
+# M3 student frontend — Campus Utility and bilingual UI
+
+## Campus Utility and bilingual refinement (2026-12-11)
+
+Student Home, My Ticket, AI Assistant and their dialogs now use the scoped
+Campus Utility design: white surfaces, orange primary actions, functional
+typography, separators and a single ticket. No external font, UI framework,
+translation service or new dependency is used. Desktop uses a compact top nav;
+mobile keeps the three-item bottom nav. The composer measures the visual viewport
+to stay above that nav. A reduced-viewport browser test covers this behavior;
+physical mobile keyboard testing remains part of manual acceptance.
+
+The supplied tokens are retained. White text on primary #C84A12 is 4.73:1,
+#666666 text on white 5.74:1, #237D50 on white 5.10:1, and #B42318 on white
+6.57:1. Active desktop navigation uses darker #A83C0B on its orange-tinted surface
+to meet normal-text contrast. Focus outlines and touch targets are explicit.
+
+### Product references actually reviewed
+
+- [Waitwhile guest status](https://help.waitwhile.com/en/articles/9949637-the-customer-status-page-real-time-updates-for-your-customers)
+  and official queue screenshots: wait estimate, queue position and one join flow.
+- [WaitWell queue management](https://waitwellsoftware.com/solutions/queue-management/):
+  queue status and supporting operations. Its official interactive tour iframe did
+  not load in the browser; no signed-in product experience is claimed.
+- [Qminder visitor website](https://www.qminder.com/features/visitor-website/):
+  official mobile status/next-step screenshots, including the called state.
+- [QueueBee](https://www.queuebee.com.my/): official mobile queue/ticket screenshots,
+  prominent number and supporting queue details.
+- [InPost pickup flow](https://inpost.co.uk/how-to-pick-up-your-parcel): functional
+  headings, confident brand color and linear pickup instructions.
+- [Intercom Messenger examples](https://www.intercom.com/help/en/articles/7837525-customize-fin-ai-agent-in-the-messenger):
+  actual documented message view, restrained header, bubbles and anchored input.
+
+Only layout/information principles are borrowed. No brand assets or source were copied.
+
+### Student-local internationalization
+
+`i18n/en.ts` and `zh-CN.ts` share compile-checked keys. `core.ts` handles typed key
+lookup, interpolation, Intl plurals, station-zone dates/times and the isolated
+`parcelflow.student.locale.v1` preference. The locale Provider uses an English
+server snapshot for hydration and current-session memory when persistence fails.
+It wraps the existing Runtime Provider; language does not recreate runtime,
+clear tickets, reset proposals or trigger mutations. Only the student subtree's
+lang changes; shared root layout/theme are untouched. Dialogs include their own
+language controls so pending confirmations remain open during a switch.
+
+`feedback.ts` maps existing human-readable service errors in the presentation
+layer; it does not change error codes, decisions or envelopes. Known recovery,
+storage, rate-limit, authorization, version and expiry guidance is localized.
+Unrecognized feedback uses a conservative localized failure message. New upstream
+messages need corresponding mapping review; private/backend details are never
+sent to an automatic translation service.
+
+Synthetic Agent replies follow the input language, including Chinese ticket
+intent and afternoon availability. Messages already sent/received are immutable
+text and are not retranslated; fixed UI, proposal labels and controls update.
+Server station names and free-form server content remain authoritative. No
+locale field is invented for M2 and no synthetic reply is presented as Live.
+Live Agent issuance and Realtime remain deferred as Frank directed.
+
+New tests check catalog/parameter parity, storage failure, plurals/time zones,
+Chinese deterministic Agent behavior, all six states, five widths in both
+languages, retained draft/history, confirmation/recovery/version safety and
+no language-triggered writes. Existing business/HTTP/race regressions remain.
+Browser screenshots are synthetic and stay outside Git or in ignored test output.
+Final Integration authorization permits a focused M3 commit, feature-branch push and a new Draft follow-up PR after verification. PR #16 is already merged; its earlier approval does not cover this new UI/localization code. Ready awaits visual acceptance. No migration, Hosted bulk write or deployment is authorized.
+
+## Preserved Ticket HTTP integration
 
 Student-owned implementation for Issue #4: Home, My Ticket and AI Assistant.
-Phase 2A incorporates origin/main at 585ce33bfe6b825fc52faf99623635b4de1f2e75
-by an authorized normal merge. PR #16 targets main and remains Draft.
+The current local branch includes origin/main through
+3b2cab49c39b57cfaf684f7e191b906a4f356169, including the merged #16 and Hosted E2E runner. PR #16 was subsequently merged by the team;
+this local visual-review phase leaves that remote delivery unchanged.
 No student-authored changes to shared contracts, backend, database, lockfile or CI.
 
 ## Runtime selection

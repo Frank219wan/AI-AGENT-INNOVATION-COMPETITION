@@ -100,7 +100,7 @@ test("ordinary issuance prevents duplicate clicks, restores on refresh, and canc
   await page.getByRole("button", { name: "Cancel my ticket" }).click();
   await page.getByRole("button", { name: "Yes, cancel ticket" }).click();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Cancel my ticket" }),
@@ -149,9 +149,13 @@ test("called and expired snapshots expose no cancellation controls", async ({
   await demoGoto(page, "/student/ticket?demo=expired");
   await loaded(page);
   await expect(
-    page.getByRole("heading", { name: "A fresh start next time." }),
+    page.getByRole("heading", { name: "Ticket expired" }),
   ).toBeVisible();
-  await expect(page.getByText("Last ticket · inactive")).not.toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Your ticket" })
+      .getByText("Expired", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Cancel my ticket" }),
   ).toHaveCount(0);
@@ -165,7 +169,11 @@ test("closed/paused stations disable issuance and explain why", async ({
   await expect(
     page.getByRole("button", { name: "Get a Ticket", exact: true }),
   ).toBeDisabled();
-  await expect(page.getByText("Closed for today")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Campus Parcel Station" })
+      .getByText("Closed for today", { exact: true }),
+  ).toBeVisible();
   await demoGoto(page, "/student?demo=paused");
   await loaded(page);
   await expect(
@@ -213,7 +221,7 @@ test("cancellation conflict refreshes the actual version and position", async ({
   await page.getByRole("button", { name: "Cancel my ticket" }).click();
   await page.getByRole("button", { name: "Yes, cancel ticket" }).click();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
 });
 test("assistant proposes without issuing and reports the actual result only after confirmation", async ({
@@ -235,13 +243,13 @@ test("assistant proposes without issuing and reports the actual result only afte
   const observer = await context.newPage();
   await demoGoto(observer, "/student/ticket");
   await expect(
-    observer.getByRole("heading", { name: "Your next pickup starts here." }),
+    observer.getByRole("heading", { name: "No active ticket" }),
   ).toBeVisible();
   await observer.close();
   await evidence(page, "06-mobile-agent-confirmation", info);
   await page.getByRole("button", { name: "Confirm ticket" }).click();
   await expect(page.getByRole("log")).toContainText(
-    "Your synthetic ticket is A024 — waiting",
+    "Your synthetic ticket is A024 — Waiting",
   );
   await expect(
     page.getByRole("button", { name: "Confirm ticket" }),
@@ -262,7 +270,7 @@ test("decline never issues a ticket", async ({ page }) => {
   await expect(page.getByRole("log")).toContainText("Proposal declined");
   await demoGoto(page, "/student/ticket");
   await expect(
-    page.getByRole("heading", { name: "Your next pickup starts here." }),
+    page.getByRole("heading", { name: "No active ticket" }),
   ).toBeVisible();
 });
 test("a new conversation after cancellation and reload issues a fresh ticket", async ({
@@ -284,7 +292,7 @@ test("a new conversation after cancellation and reload issues a fresh ticket", a
   await page.getByRole("button", { name: "Cancel my ticket" }).click();
   await page.getByRole("button", { name: "Yes, cancel ticket" }).click();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
   await demoGoto(page, "/student/assistant");
   await loaded(page);
@@ -293,7 +301,7 @@ test("a new conversation after cancellation and reload issues a fresh ticket", a
     .click();
   await page.getByRole("button", { name: "Confirm ticket" }).click();
   await expect(page.getByRole("log")).toContainText(
-    "Your synthetic ticket is A025 — waiting",
+    "Your synthetic ticket is A025 — Waiting",
   );
 });
 test("expired proposals require a fresh proposal", async ({ page }) => {
@@ -345,7 +353,7 @@ test("closing boundary expires a visible waiting ticket", async ({ page }) => {
   );
   await page.clock.runFor(350);
   await expect(
-    page.getByRole("heading", { name: "A fresh start next time." }),
+    page.getByRole("heading", { name: "Ticket expired" }),
   ).toBeVisible();
 });
 test("next-day reload does not restore an active old ticket and restarts at A001", async ({
@@ -367,7 +375,7 @@ test("next-day reload does not restore an active old ticket and restarts at A001
   );
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "A fresh start next time." }),
+    page.getByRole("heading", { name: "Ticket expired" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to the queue" }).click();
   await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
@@ -477,7 +485,7 @@ test("readable storage with failed writes retains issue and cancellation in the 
   await page.getByRole("button", { name: "Cancel my ticket" }).click();
   await page.getByRole("button", { name: "Yes, cancel ticket" }).click();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Refresh queue", exact: true })
@@ -560,7 +568,7 @@ test("confirmed cancellation survives failed follow-up read", async ({
     page.getByText("Cancellation confirmed for", { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Cancel my ticket" }),
@@ -570,7 +578,7 @@ test("confirmed cancellation survives failed follow-up read", async ({
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Plans change. That’s okay." }),
+    page.getByRole("heading", { name: "Ticket cancelled" }),
   ).toBeVisible();
 });
 
