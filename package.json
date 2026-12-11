@@ -24,6 +24,7 @@
     "test:agent": "vitest run tests/agent",
     "test:e2e": "playwright test",
     "smoke:llm": "node scripts/llm-smoke.mjs",
+    "e2e:hosted": "node --env-file=.env.local scripts/hosted-e2e.mjs",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
