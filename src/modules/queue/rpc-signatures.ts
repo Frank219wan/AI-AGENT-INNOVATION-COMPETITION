@@ -7,6 +7,7 @@
 export const RPC_SIGNATURES = {
   current_queue_summary: [],
   current_station_hours: [],
+  charge_agent_request: ["p_station_id", "p_browser_digest"],
   active_ticket_for_browser: ["p_digest_hex"],
   ticket_record_for_token: ["p_digest_hex"],
   issue_ticket_atomic_hex: [

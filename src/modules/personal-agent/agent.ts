@@ -5,7 +5,11 @@ import {
 } from "../../lib/business-rules";
 import {
   issueTicketToolInputSchema,
+  personalAvailabilityWindowSchema,
   waitEstimateSchema,
+  type PersonalAvailabilityWindow,
+  type PersonalConsultation,
+  type PersonalIssueProposal,
 } from "../../lib/contracts/agents";
 import {
   operatingHoursSchema,
@@ -21,14 +25,9 @@ const estimateInput = z.strictObject({
   stationId: stationInput.shape.stationId,
   peopleAhead: z.number().int().nonnegative(),
 });
-const availabilitySchema = z.array(
-  z.strictObject({
-    from: z.iso.datetime(),
-    until: z.iso.datetime(),
-  }),
-);
+const availabilitySchema = z.array(personalAvailabilityWindowSchema).max(3);
 
-export type Availability = z.infer<typeof availabilitySchema>;
+export type Availability = PersonalAvailabilityWindow[];
 export type WaitEstimate = z.infer<typeof waitEstimateSchema>;
 
 export interface PersonalReadTools {
@@ -42,24 +41,8 @@ export interface PersonalReadTools {
   estimateWait(stationId: string, peopleAhead: number): Promise<WaitEstimate>;
 }
 
-export interface IssueProposal {
-  action: "issue_ticket";
-  parameters: { stationId: string };
-  createdAt: string;
-  expiresAt: string;
-  requiresHumanConfirmation: true;
-}
-
-export interface Consultation {
-  advice: string;
-  warnings: string[];
-  estimatedCallAt: string | null;
-  estimate: WaitEstimate;
-  suggestedWindow: { from: string; until: string } | null;
-  issueProposal: IssueProposal | null;
-  aiStatus: "completed" | "unavailable" | "not_configured";
-  queueAsOf: string;
-}
+export type IssueProposal = PersonalIssueProposal;
+export type Consultation = PersonalConsultation;
 
 /** Read and plan from trusted tool results. Model prose cannot authorize issuance. */
 export async function consultPersonalAgent(input: {
@@ -222,7 +205,7 @@ export async function consultPersonalAgent(input: {
       },
       {
         name: "get_station_hours",
-        description: "Read fixed station hours",
+        description: "Read the station's current daily operating hours",
         inputSchema: stationInput,
         execute: async ({ stationId }: z.infer<typeof stationInput>) =>
           input.readTools.getStationHours(stationId),
