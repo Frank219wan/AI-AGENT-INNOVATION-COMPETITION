@@ -33,7 +33,7 @@ to meet normal-text contrast. Focus outlines and touch targets are explicit.
 
 Only layout/information principles are borrowed. No brand assets or source were copied.
 
-### Student-local internationalization
+### Student catalogs and team locale
 
 `i18n/en.ts` and `zh-CN.ts` share compile-checked keys. `core.ts` handles typed key
 lookup, interpolation, Intl plurals, station-zone dates/times and the isolated
@@ -70,8 +70,8 @@ Final Integration authorization permits a focused M3 commit, feature-branch push
 
 Student-owned implementation for Issue #4: Home, My Ticket and AI Assistant.
 The current local branch includes origin/main through
-3cefbf6fbfeb095fb9847d3a833b1affa7400fc7, including the merged #16,
-Hosted E2E runner, Operations Agent, configured operating hours and team i18n. PR #16 was subsequently merged by the team;
+b1822ea (PR #24), including the merged #16, Hosted E2E runner,
+Operations Agent, configured operating hours, team i18n and bilingual landing page. PR #16 was subsequently merged by the team;
 this local visual-review phase leaves that remote delivery unchanged.
 No student-authored changes to shared contracts, backend, database, lockfile or CI.
 The upstream translation coverage test now resolves literal keys against the
@@ -207,4 +207,14 @@ route types conflict, regenerate with pnpm exec next typegen, and restart previe
 after checks. Do not change shared TypeScript/Next configuration to hide cache errors.
 Browser screenshots and generated reports remain in ignored test output or outside
 the repository. The new Draft follow-up records current test results; PR #16 contains the
-previous integration review. controlled fixtures do not prove hosted database behavior.
+previous integration review. Controlled fixtures do not prove hosted database behavior.
+
+A full-check run exposed an intermittent upstream Agent test failure at
+tests/agent/personal-agent.test.ts:363: its real 10ms deadline sometimes returns
+provider_unavailable instead of timeout. An isolated rerun passed. No M2 runtime
+or test was changed; retain this result for M2 review rather than weakening assertions.
+
+After the PR #24 main merge, two full-check runs each passed 247/248 tests and
+failed that same upstream deadline case. The earlier PR #23 baseline passed
+248/248. Report the latest full check as failed; do not substitute the isolated
+passing result. Build and student-only checks are verified separately.
