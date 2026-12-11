@@ -53,6 +53,7 @@ export async function consultPersonalAgent(input: {
   readTools: PersonalReadTools;
   provider?: LlmProvider;
   model?: string;
+  deadlineAtMs?: number;
 }): Promise<Consultation> {
   stationInput.parse({ stationId: input.stationId });
   availabilitySchema.parse(input.availability);
@@ -198,7 +199,14 @@ export async function consultPersonalAgent(input: {
     : null;
   let aiStatus: Consultation["aiStatus"] = "not_configured";
   let modelText = "";
-  if (input.provider && input.model) {
+  if (
+    input.provider &&
+    input.model &&
+    input.deadlineAtMs !== undefined &&
+    Date.now() >= input.deadlineAtMs
+  ) {
+    aiStatus = "unavailable";
+  } else if (input.provider && input.model) {
     const tools: RuntimeTool[] = [
       {
         name: "get_queue_status",
@@ -228,6 +236,10 @@ export async function consultPersonalAgent(input: {
     const result = await runAgent({
       provider: input.provider,
       model: input.model,
+      timeoutMs:
+        input.deadlineAtMs === undefined
+          ? undefined
+          : Math.max(1, input.deadlineAtMs - Date.now()),
       tools,
       messages: [
         {
@@ -237,7 +249,7 @@ export async function consultPersonalAgent(input: {
         },
         {
           role: "user",
-          content: `Explain this synthetic parcel queue snapshot: ${JSON.stringify({ queue, estimate, hours })}. Availability matching is handled locally and is not sent to the model.`,
+          content: `Explain this aggregate parcel queue snapshot: ${JSON.stringify({ queue, estimate, hours })}. Availability matching is handled locally and is not sent to the model.`,
         },
       ],
     });

@@ -181,6 +181,26 @@ describe("Personal Agent synthetic evaluation", () => {
     );
   });
 
+  it("does not start a provider after the consultation deadline", async () => {
+    const generate = vi.fn();
+    const result = await consultPersonalAgent({
+      stationId,
+      now: new Date(baseNow),
+      availability,
+      wantsTicket: true,
+      readTools: createMockPersonalReadTools({
+        queue: baseQueue,
+        asOf: baseNow,
+        fetchedAt: baseNow,
+      }),
+      provider: { generate },
+      model: "synthetic-model",
+      deadlineAtMs: Date.now() - 1,
+    });
+    expect(result.aiStatus).toBe("unavailable");
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it("requires explicit confirmation and delegates actual approval to the server", async () => {
     const proposal = (await consult({})).issueProposal!;
     const service = {

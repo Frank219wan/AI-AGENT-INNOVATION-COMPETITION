@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { COMPETITION_RULES } from "@/lib/business-rules";
 import {
   personalConsultationSchema,
   personalConsultRequestSchema,
@@ -22,8 +23,35 @@ import { browserCredentialDigest } from "@/modules/queue/token";
 
 export const dynamic = "force-dynamic";
 
+function beforeDeadline<T>(
+  work: () => Promise<T>,
+  deadlineAtMs: number,
+): Promise<T> {
+  const remaining = deadlineAtMs - Date.now();
+  if (remaining <= 0)
+    return Promise.reject(new Error("Agent deadline reached"));
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("Agent deadline reached")),
+      remaining,
+    );
+    work().then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 /** Bound, rate-charged planning only. Ticket writes use a separate approval route. */
 export async function POST(request: NextRequest) {
+  const deadlineAtMs =
+    Date.now() + COMPETITION_RULES.agent.totalTimeoutSeconds * 1000;
   if (!sameOriginWrite(request)) {
     return errorResponse("FORBIDDEN", 403, "Same-origin request required");
   }
@@ -32,21 +60,24 @@ export async function POST(request: NextRequest) {
   if (!digest) {
     return errorResponse("UNAUTHENTICATED", 401, "Browser session required");
   }
-  const body = isJsonContentType(request)
-    ? await readSmallJson(request)
-    : { ok: false as const };
-  const parsed = body.ok
-    ? personalConsultRequestSchema.safeParse(body.value)
-    : null;
-  if (!parsed?.success) {
-    return errorResponse("VALIDATION_ERROR", 400, "Invalid Agent request");
-  }
-
   try {
-    const charged = await chargePersonalConsultation({
-      stationId: parsed.data.stationId,
-      browserDigestHex: digest.toString("hex"),
-    });
+    const body = isJsonContentType(request)
+      ? await beforeDeadline(() => readSmallJson(request), deadlineAtMs)
+      : { ok: false as const };
+    const parsed = body.ok
+      ? personalConsultRequestSchema.safeParse(body.value)
+      : null;
+    if (!parsed?.success) {
+      return errorResponse("VALIDATION_ERROR", 400, "Invalid Agent request");
+    }
+    const charged = await beforeDeadline(
+      () =>
+        chargePersonalConsultation({
+          stationId: parsed.data.stationId,
+          browserDigestHex: digest.toString("hex"),
+        }),
+      deadlineAtMs,
+    );
     if (charged.code === "RATE_LIMITED") {
       return errorResponse("RATE_LIMITED", 429, "Too many Agent requests", {
         retryAfter: charged.retryAfter,
@@ -60,16 +91,21 @@ export async function POST(request: NextRequest) {
     }
     const llm = configuredServerLlm();
     const now = new Date();
-    const result = await consultPersonalAgent({
-      ...parsed.data,
-      now,
-      readTools: createServerPersonalReadTools({
-        stationId: parsed.data.stationId,
-        now: () => now,
-      }),
-      provider: llm?.provider,
-      model: llm?.model,
-    });
+    const result = await beforeDeadline(
+      () =>
+        consultPersonalAgent({
+          ...parsed.data,
+          now,
+          deadlineAtMs,
+          readTools: createServerPersonalReadTools({
+            stationId: parsed.data.stationId,
+            now: () => now,
+          }),
+          provider: llm?.provider,
+          model: llm?.model,
+        }),
+      deadlineAtMs,
+    );
     return dataResponse(personalConsultationSchema.parse(result));
   } catch {
     return errorResponse(

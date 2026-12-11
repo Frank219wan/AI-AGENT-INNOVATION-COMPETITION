@@ -147,4 +147,14 @@ describe("POST /api/agent/consult", () => {
     expect(response.status).toBe(503);
     expect((await response.json()).error.code).toBe("UPSTREAM_UNAVAILABLE");
   });
+
+  it("ends a stalled rate check within the total Agent deadline", async () => {
+    server.chargePersonalConsultation.mockReturnValue(new Promise(() => {}));
+    const pending = POST(request());
+    await vi.advanceTimersByTimeAsync(30_000);
+    const response = await pending;
+    expect(response.status).toBe(503);
+    expect(server.createServerPersonalReadTools).not.toHaveBeenCalled();
+    expect(llm.configuredServerLlm).not.toHaveBeenCalled();
+  });
 });
