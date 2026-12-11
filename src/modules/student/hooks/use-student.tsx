@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import { createStudentRuntime } from "../services/runtime";
 import {
   StudentError,
@@ -27,6 +28,7 @@ export function StudentProvider({
 }) {
   const [runtime, setRuntime] = useState<StudentRuntime | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { t, tm } = useI18n();
   const creation = useRef<{
     factory: typeof createRuntime;
     result: Promise<StudentRuntime>;
@@ -61,8 +63,10 @@ export function StudentProvider({
       <div className={styles.boot}>
         <span className={styles.logoMark}>P</span>
         <h1>ParcelFlow AI</h1>
-        <p role="status">{error ?? "Getting your campus queue ready…"}</p>
-        {error && <p>No mock or live write service has been enabled.</p>}
+        <p role="status">
+          {error ? tm(error) : t("Getting your campus queue ready…")}
+        </p>
+        {error && <p>{t("No mock or live write service has been enabled.")}</p>}
       </div>
     );
   return (

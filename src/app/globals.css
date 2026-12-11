@@ -7,3 +7,27 @@ body {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
 }
+.pf-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.pf-lang-toggle:hover {
+  background: rgb(0 0 0 / 0.04);
+}
+.pf-lang-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

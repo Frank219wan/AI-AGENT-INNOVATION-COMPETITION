@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { Announcement } from "@/lib/contracts/approvals";
 import { getOperationsAnnouncementText } from "../operations-agent/recommendations";
 import type { StaffOperationsReport } from "../operations-agent/staff-report";
+import { useI18n } from "@/lib/i18n/context";
+import { msg, type MessageVars } from "@/lib/i18n/translate";
 import { Icon } from "./icons";
 import { stationTime } from "./queue-panel";
 
@@ -13,24 +15,48 @@ const percentFormat = new Intl.NumberFormat("en-GB", {
   maximumFractionDigits: 1,
 });
 
-function formatMinutes(minutes: number | null) {
-  if (minutes === null) return "Unavailable";
-  if (minutes > 0 && minutes < 1) return "<1 min";
-  return `${minutesFormat.format(minutes)} min`;
+type T = (text: string, vars?: MessageVars) => string;
+
+const congestionLabels: Record<string, string> = {
+  low: msg("Low"),
+  normal: msg("Normal"),
+  high: msg("High"),
+  critical: msg("Critical"),
+};
+
+function formatMinutes(t: T, minutes: number | null) {
+  if (minutes === null) return t("Unavailable");
+  if (minutes > 0 && minutes < 1) return t("<1 min");
+  return t("{minutes} min", { minutes: minutesFormat.format(minutes) });
 }
 
-function formatCongestion(level: StaffOperationsReport["congestion"]["level"]) {
-  return level.charAt(0).toUpperCase() + level.slice(1);
+function formatCongestion(
+  t: T,
+  level: StaffOperationsReport["congestion"]["level"],
+) {
+  return congestionLabels[level]
+    ? t(congestionLabels[level])
+    : level.charAt(0).toUpperCase() + level.slice(1);
 }
 
-function getWaitContext(operations: StaffOperationsReport) {
+function getWaitContext(
+  t: T,
+  tm: (message: string) => string,
+  operations: StaffOperationsReport,
+) {
   const { basis, sampleSize, caveat } = operations.waitEstimate;
-  if (basis === "insufficient_data") return caveat;
-  const samples = `${sampleSize} valid completion${sampleSize === 1 ? "" : "s"}`;
-  const pace = formatMinutes(operations.metrics.servicePaceMinutes);
+  if (basis === "insufficient_data") return tm(caveat);
+  const samples =
+    sampleSize === 1
+      ? t("1 valid completion")
+      : t("{count} valid completions", { count: sampleSize });
+  const pace = formatMinutes(t, operations.metrics.servicePaceMinutes);
   return basis === "recent_service"
-    ? `Median service pace is ${pace} per pickup from ${samples}.`
-    : `Assumes ${pace} per pickup (${samples}).`;
+    ? t("Median service pace is {pace} per pickup from {samples}.", {
+        pace,
+        samples,
+      })
+    : t("Assumes {pace} per pickup ({samples}).", { pace, samples });
 }
 
 export function OperationsPreview({
@@ -42,12 +68,15 @@ export function OperationsPreview({
   demo: boolean;
   onOpen: () => void;
 }) {
+  const { t, tm } = useI18n();
   const status =
     operations.operatingStatus === "unavailable"
-      ? "Analysis unavailable"
+      ? t("Analysis unavailable")
       : operations.operatingStatus === "closed"
-        ? "Station closed"
-        : `${formatCongestion(operations.congestion.level)} congestion`;
+        ? t("Station closed")
+        : t("{level} congestion", {
+            level: formatCongestion(t, operations.congestion.level),
+          });
   return (
     <section className="pf-ops-preview">
       <div className="pf-ops-heading">
@@ -55,18 +84,20 @@ export function OperationsPreview({
           <Icon name="bot" size={23} />
         </div>
         <div>
-          <h2>Operations Agent</h2>
+          <h2>{t("Operations Agent")}</h2>
           <small>
-            {status} · {demo ? "Demo" : "Live queue"}
+            {status} · {demo ? t("Demo") : t("Live queue")}
           </small>
         </div>
       </div>
       <p>
-        {operations.staffRecommendations[0] ??
-          "The queue is within expected limits. Continue serving in arrival order."}
+        {tm(
+          operations.staffRecommendations[0] ??
+            "The queue is within expected limits. Continue serving in arrival order.",
+        )}
       </p>
       <button className="pf-text-btn" onClick={onOpen}>
-        View operations <Icon name="arrow" size={16} />
+        {t("View operations")} <Icon name="arrow" size={16} />
       </button>
     </section>
   );
@@ -87,6 +118,7 @@ export function OperationsPanel({
 }) {
   const { closing, congestion, history, metrics, shiftCounts, waitEstimate } =
     operations;
+  const { t, tm } = useI18n();
   const suggestion = getOperationsAnnouncementText(operations) ?? "";
   const [draft, setDraft] = useState(suggestion);
   const unavailable = operations.operatingStatus === "unavailable";
@@ -97,8 +129,8 @@ export function OperationsPanel({
   return (
     <div className="pf-columns">
       <section className="pf-panel pf-pad">
-        <h2>Announcement draft</h2>
-        <p>Review the exact text before publishing it to the station.</p>
+        <h2>{t("Announcement draft")}</h2>
+        <p>{t("Review the exact text before publishing it to the station.")}</p>
         <form
           className="pf-form"
           onSubmit={(e) => {
@@ -106,7 +138,7 @@ export function OperationsPanel({
             if (!busy && draft.trim()) onReview(draft);
           }}
         >
-          <label htmlFor="pf-draft">Announcement text</label>
+          <label htmlFor="pf-draft">{t("Announcement text")}</label>
           <textarea
             id="pf-draft"
             rows={5}
@@ -124,18 +156,18 @@ export function OperationsPanel({
               onClick={() => setDraft(suggestion)}
             >
               <Icon name="sparkle" size={16} />
-              Use suggested copy
+              {t("Use suggested copy")}
             </button>
             <button
               className="pf-btn pf-primary"
               disabled={busy || !draft.trim()}
             >
-              Review announcement <Icon name="arrow" size={16} />
+              {t("Review announcement")} <Icon name="arrow" size={16} />
             </button>
           </div>
         </form>
         <div className="pf-published">
-          <h3>Published this session</h3>
+          <h3>{t("Published this session")}</h3>
           {published.length ? (
             <ol>
               {published.map((item) => (
@@ -150,8 +182,8 @@ export function OperationsPanel({
           ) : (
             <p>
               {demo
-                ? "No demo announcements published yet."
-                : "No announcements published in this session."}
+                ? t("No demo announcements published yet.")
+                : t("No announcements published in this session.")}
             </p>
           )}
         </div>
@@ -161,71 +193,84 @@ export function OperationsPanel({
           <div className="pf-ops-icon">
             <Icon name="bot" size={23} />
           </div>
-          <h2>Shift analysis</h2>
+          <h2>{t("Shift analysis")}</h2>
         </div>
         <dl>
           <div>
-            <dt>Congestion</dt>
+            <dt>{t("Congestion")}</dt>
             <dd>
-              {serving ? formatCongestion(congestion.level) : "Unavailable"}
+              {serving
+                ? formatCongestion(t, congestion.level)
+                : t("Unavailable")}
             </dd>
           </div>
           <div>
-            <dt>Estimated time to call</dt>
-            <dd>{formatMinutes(waitEstimate.minutes)}</dd>
+            <dt>{t("Estimated time to call")}</dt>
+            <dd>{formatMinutes(t, waitEstimate.minutes)}</dd>
           </div>
           <div>
-            <dt>Time until closing</dt>
-            <dd>{formatMinutes(serving ? closing.remainingMinutes : null)}</dd>
-          </div>
-          <div>
-            <dt>Estimated pickup slots for waiting tickets</dt>
+            <dt>{t("Time until closing")}</dt>
             <dd>
-              {unavailable ? "Unavailable" : closing.estimatedWaitingCapacity}
+              {formatMinutes(t, serving ? closing.remainingMinutes : null)}
             </dd>
           </div>
           <div>
-            <dt>At risk of expiring</dt>
+            <dt>{t("Estimated pickup slots for waiting tickets")}</dt>
             <dd>
-              {unavailable ? "Unavailable" : atRisk}
-              {closing.calledAtRisk && <small>Includes the current call</small>}
+              {unavailable
+                ? t("Unavailable")
+                : closing.estimatedWaitingCapacity}
             </dd>
           </div>
           <div>
-            <dt>Completed this shift</dt>
-            <dd>{shiftTotals?.completed ?? "Unavailable"}</dd>
+            <dt>{t("At risk of expiring")}</dt>
+            <dd>
+              {unavailable ? t("Unavailable") : atRisk}
+              {closing.calledAtRisk && (
+                <small>{t("Includes the current call")}</small>
+              )}
+            </dd>
           </div>
           <div>
-            <dt>Skipped this shift</dt>
-            <dd>{shiftTotals?.skipped ?? "Unavailable"}</dd>
+            <dt>{t("Completed this shift")}</dt>
+            <dd>{shiftTotals?.completed ?? t("Unavailable")}</dd>
           </div>
           <div>
-            <dt>Cancelled this shift</dt>
-            <dd>{shiftTotals?.cancelled ?? "Unavailable"}</dd>
+            <dt>{t("Skipped this shift")}</dt>
+            <dd>{shiftTotals?.skipped ?? t("Unavailable")}</dd>
           </div>
           <div>
-            <dt>Expired this shift</dt>
-            <dd>{shiftTotals?.expired ?? "Unavailable"}</dd>
+            <dt>{t("Cancelled this shift")}</dt>
+            <dd>{shiftTotals?.cancelled ?? t("Unavailable")}</dd>
           </div>
           <div>
-            <dt>Skip rate over {metrics.windowMinutes} min</dt>
+            <dt>{t("Expired this shift")}</dt>
+            <dd>{shiftTotals?.expired ?? t("Unavailable")}</dd>
+          </div>
+          <div>
+            <dt>
+              {t("Skip rate over {minutes} min", {
+                minutes: metrics.windowMinutes,
+              })}
+            </dt>
             <dd>
               {metrics.skipRate === null
-                ? "Unavailable"
+                ? t("Unavailable")
                 : percentFormat.format(metrics.skipRate)}
             </dd>
           </div>
         </dl>
         {operations.staffRecommendations.map((recommendation) => (
-          <p key={recommendation}>{recommendation}</p>
+          <p key={recommendation}>{tm(recommendation)}</p>
         ))}
-        <small>{getWaitContext(operations)}</small>
+        <small>{getWaitContext(t, tm, operations)}</small>
         {!demo && (
           <small>
-            Live history includes up to 20 recent completed, skipped, cancelled,
-            or expired tickets.
+            {t(
+              "Live history includes up to 20 recent completed, skipped, cancelled, or expired tickets.",
+            )}
             {!history.windowComplete &&
-              " The skip rate is unavailable because the window is incomplete."}
+              ` ${t("The skip rate is unavailable because the window is incomplete.")}`}
           </small>
         )}
       </section>
