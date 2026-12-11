@@ -16,6 +16,8 @@ import type { StaffAction, StaffQueueSnapshot } from "@/lib/contracts/queue";
 import { StaffClientError, type StaffClient, type StaffRole } from "./client";
 import { createMockStaffClient } from "./mock-client";
 import { Icon } from "./icons";
+import { useI18n } from "@/lib/i18n/context";
+import { LanguageToggle } from "@/lib/i18n/language-toggle";
 import { OperationsPanel, OperationsPreview } from "./operations-panel";
 import {
   CurrentTicket,
@@ -62,8 +64,15 @@ const shiftDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "long",
   timeZone: timezone,
 });
+const shiftDateZh = new Intl.DateTimeFormat("zh-CN", {
+  dateStyle: "long",
+  timeZone: timezone,
+});
+// English source labels; Dashboard shadows `views` with translated copies.
+const viewDefinitions = views;
 
 function Brand() {
+  const { t } = useI18n();
   return (
     <div className="pf-brand">
       <span className="pf-brand-mark">
@@ -73,7 +82,7 @@ function Brand() {
         <strong>
           ParcelFlow <em>AI</em>
         </strong>
-        <small>Staff Console</small>
+        <small>{t("Staff Console")}</small>
       </div>
     </div>
   );
@@ -91,6 +100,7 @@ function StaffLogin({
   configured: boolean;
 }) {
   const [submitting, setSubmitting] = useState(false);
+  const { t, tm } = useI18n();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,12 +122,13 @@ function StaffLogin({
   return (
     <main className="pf-login">
       <div className="pf-login-card">
+        <LanguageToggle className="pf-login-lang" />
         <Brand />
         <div className="pf-login-illustration" aria-hidden="true" />
-        <h1>Staff sign-in</h1>
+        <h1>{t("Staff sign-in")}</h1>
         {configured ? (
           <form className="pf-form" onSubmit={(event) => void submit(event)}>
-            <label htmlFor="pf-email">Staff email</label>
+            <label htmlFor="pf-email">{t("Staff email")}</label>
             <input
               type="email"
               id="pf-email"
@@ -125,7 +136,7 @@ function StaffLogin({
               autoComplete="username"
               required
             />
-            <label htmlFor="pf-password">Password</label>
+            <label htmlFor="pf-password">{t("Password")}</label>
             <input
               type="password"
               id="pf-password"
@@ -134,25 +145,25 @@ function StaffLogin({
               required
             />
             <button className="pf-btn pf-primary" disabled={submitting}>
-              {submitting ? "Signing in…" : "Sign in"}
+              {submitting ? t("Signing in…") : t("Sign in")}
             </button>
           </form>
         ) : (
-          <p>Supabase sign-in is unavailable in this environment.</p>
+          <p>{t("Supabase sign-in is unavailable in this environment.")}</p>
         )}
         {authError && (
           <p className="pf-notice pf-notice-error" role="alert">
-            {authError}
+            {tm(authError)}
           </p>
         )}
-        <p>Try either role with synthetic data in the local demo.</p>
+        <p>{t("Try either role with synthetic data in the local demo.")}</p>
         <button className="pf-btn" onClick={() => onDemo("staff")}>
           <Icon name="user" />
-          Continue as staff <Icon name="arrow" size={17} />
+          {t("Continue as staff")} <Icon name="arrow" size={17} />
         </button>
         <button className="pf-btn" onClick={() => onDemo("manager")}>
           <Icon name="settings" />
-          Continue as manager <Icon name="arrow" size={17} />
+          {t("Continue as manager")} <Icon name="arrow" size={17} />
         </button>
       </div>
     </main>
@@ -172,6 +183,7 @@ function ConfirmDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
+  const { t } = useI18n();
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -192,11 +204,11 @@ function ConfirmDialog({
     >
       <form onSubmit={submit}>
         <div className="pf-dialog-head">
-          <h2 id="pf-confirm-title">{titles[confirmation.type]}</h2>
+          <h2 id="pf-confirm-title">{t(titles[confirmation.type])}</h2>
           <button
             className="pf-icon-btn"
             type="button"
-            aria-label="Close dialog"
+            aria-label={t("Close dialog")}
             onClick={onClose}
           >
             <Icon name="close" />
@@ -205,10 +217,11 @@ function ConfirmDialog({
         {confirmation.type === "pause" && (
           <>
             <p>
-              Students won’t be able to request new tickets. You can still serve
-              the existing queue.
+              {t(
+                "Students won’t be able to request new tickets. You can still serve the existing queue.",
+              )}
             </p>
-            <label htmlFor="pf-reason">Reason shown to students</label>
+            <label htmlFor="pf-reason">{t("Reason shown to students")}</label>
             <input
               id="pf-reason"
               value={reason}
@@ -220,8 +233,9 @@ function ConfirmDialog({
         )}
         {confirmation.type === "complete" && (
           <p>
-            Confirm you verified and handed over the parcel for{" "}
-            <strong>{confirmation.ticket}</strong>.
+            {t("Confirm you verified and handed over the parcel for")}{" "}
+            <strong>{confirmation.ticket}</strong>
+            {t(".")}
           </p>
         )}
         {confirmation.type === "announcement" && (
@@ -232,7 +246,7 @@ function ConfirmDialog({
         )}
         <div className="pf-form-actions">
           <button className="pf-btn" type="button" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             className="pf-btn pf-primary"
@@ -241,10 +255,10 @@ function ConfirmDialog({
             }
           >
             {confirmation.type === "pause"
-              ? "Pause issuance"
+              ? t("Pause issuance")
               : confirmation.type === "complete"
-                ? "Confirm pickup"
-                : "Approve and publish"}
+                ? t("Confirm pickup")
+                : t("Approve and publish")}
           </button>
         </div>
       </form>
@@ -267,9 +281,10 @@ function StationSettings({
     null,
   );
   const name = edit?.name ?? snapshot.stationName;
+  const { t } = useI18n();
   return (
     <section className="pf-panel pf-pad pf-settings">
-      <h2>Station details</h2>
+      <h2>{t("Station details")}</h2>
       {snapshot.role === "manager" && editable ? (
         <form
           className="pf-form"
@@ -279,7 +294,7 @@ function StationSettings({
             setEdit(null);
           }}
         >
-          <label htmlFor="pf-station-name">Station display name</label>
+          <label htmlFor="pf-station-name">{t("Station display name")}</label>
           <input
             id="pf-station-name"
             maxLength={120}
@@ -298,7 +313,7 @@ function StationSettings({
               busy || !name.trim() || name.trim() === snapshot.stationName
             }
           >
-            Save station name
+            {t("Save station name")}
           </button>
         </form>
       ) : (
@@ -306,35 +321,41 @@ function StationSettings({
           <strong>{snapshot.stationName}</strong>
           <br />
           {snapshot.role === "manager"
-            ? "Station name editing is unavailable in the live console."
-            : "A manager can edit the station name."}
+            ? t("Station name editing is unavailable in the live console.")
+            : t("A manager can edit the station name.")}
         </p>
       )}
       <div className="pf-settings-policy">
         <h3>
           <Icon name="lock" size={16} />
-          Fixed station policy
+          {t("Fixed station policy")}
         </h3>
         <dl>
           <div>
-            <dt>Operating hours</dt>
-            <dd>Daily, {shiftHours}</dd>
+            <dt>{t("Operating hours")}</dt>
+            <dd>{t("Daily, {hours}", { hours: shiftHours })}</dd>
           </div>
           <div>
-            <dt>Time zone</dt>
+            <dt>{t("Time zone")}</dt>
             <dd>{timezone}</dd>
           </div>
           <div>
-            <dt>No-show threshold</dt>
-            <dd>{COMPETITION_RULES.queue.noShowTimeoutSeconds} seconds</dd>
+            <dt>{t("No-show threshold")}</dt>
+            <dd>
+              {t("{seconds} seconds", {
+                seconds: COMPETITION_RULES.queue.noShowTimeoutSeconds,
+              })}
+            </dd>
           </div>
           <div>
-            <dt>Daily numbering starts at</dt>
+            <dt>{t("Daily numbering starts at")}</dt>
             <dd>{COMPETITION_RULES.station.dailyPrefix}001</dd>
           </div>
           <div>
-            <dt>End-of-day handling</dt>
-            <dd>Unfinished tickets expire at {closingTime}</dd>
+            <dt>{t("End-of-day handling")}</dt>
+            <dd>
+              {t("Unfinished tickets expire at {time}", { time: closingTime })}
+            </dd>
           </div>
         </dl>
       </div>
@@ -344,24 +365,25 @@ function StationSettings({
 
 function ShiftBanner({ snapshot }: { snapshot: StaffQueueSnapshot }) {
   const status = snapshot.operatingStatus;
+  const { t } = useI18n();
   return (
-    <section className="pf-banner" aria-label="Station status">
+    <section className="pf-banner" aria-label={t("Station status")}>
       <div className="pf-banner-copy">
         <span className={`pf-badge pf-shift-${status}`}>
           <i />
           {status === "open"
-            ? "Station open"
+            ? t("Station open")
             : status === "paused"
-              ? "Issuance paused"
-              : "Station closed"}
+              ? t("Issuance paused")
+              : t("Station closed")}
         </span>
         <h2>{snapshot.stationName}</h2>
         <p>
           {status === "paused"
             ? snapshot.pauseReason
             : status === "open"
-              ? `Serving until ${closingTime} today`
-              : `Daily pickup hours are ${shiftHours}`}
+              ? t("Serving until {time} today", { time: closingTime })
+              : t("Daily pickup hours are {hours}", { hours: shiftHours })}
         </p>
       </div>
       <div className="pf-banner-art" aria-hidden="true" />
@@ -376,16 +398,17 @@ function Stats({
   snapshot: StaffQueueSnapshot;
   demo: boolean;
 }) {
+  const { t } = useI18n();
   return (
-    <section className="pf-stats" aria-label="Shift statistics">
+    <section className="pf-stats" aria-label={t("Shift statistics")}>
       <div className="pf-stat">
         <span className="pf-stat-icon pf-orange">
           <Icon name="users" />
         </span>
         <div>
-          <p>Waiting in queue</p>
+          <p>{t("Waiting in queue")}</p>
           <strong>{snapshot.waitingCount}</strong>
-          <small>Tickets awaiting a call</small>
+          <small>{t("Tickets awaiting a call")}</small>
         </div>
       </div>
       <div className="pf-stat">
@@ -393,9 +416,9 @@ function Stats({
           <Icon name="checkCircle" />
         </span>
         <div>
-          <p>Completed today</p>
+          <p>{t("Completed today")}</p>
           <strong>{snapshot.counts.completed}</strong>
-          <small>Parcels handed over</small>
+          <small>{t("Parcels handed over")}</small>
         </div>
       </div>
       <div className="pf-stat">
@@ -403,13 +426,13 @@ function Stats({
           <Icon name="clock" />
         </span>
         <div>
-          <p>Estimated wait</p>
+          <p>{t("Estimated wait")}</p>
           {demo ? (
             <WaitInfo snapshot={snapshot} />
           ) : (
             <>
               <strong>—</strong>
-              <small>Metrics service pending</small>
+              <small>{t("Metrics service pending")}</small>
             </>
           )}
         </div>
@@ -419,9 +442,9 @@ function Stats({
           <Icon name="ticket" />
         </span>
         <div>
-          <p>Expired today</p>
+          <p>{t("Expired today")}</p>
           <strong>{snapshot.counts.expired}</strong>
-          <small>Unfinished at closing</small>
+          <small>{t("Unfinished at closing")}</small>
         </div>
       </div>
     </section>
@@ -454,6 +477,12 @@ function Dashboard({
   const [readError, setReadError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
   const lastBoundary = useRef<string | null>(null);
+  const { locale, t, tm } = useI18n();
+  const views = viewDefinitions.map((item) => ({
+    ...item,
+    label: t(item.label),
+    title: t(item.title),
+  }));
 
   function acceptSnapshot(next: StaffQueueSnapshot) {
     const receivedAt = Date.now();
@@ -678,7 +707,7 @@ function Dashboard({
   return (
     <div className="pf-shell">
       <a href="#pf-main" className="pf-skip-link">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <aside className="pf-sidebar">
         <Brand />
@@ -701,8 +730,8 @@ function Dashboard({
           <div className="pf-side-hours">
             <Icon name="clock" size={16} />
             <div>
-              <strong>Station hours</strong>
-              <small>{shiftHours} MYT · Daily</small>
+              <strong>{t("Station hours")}</strong>
+              <small>{t("{hours} MYT · Daily", { hours: shiftHours })}</small>
             </div>
           </div>
           <div className="pf-profile">
@@ -711,15 +740,15 @@ function Dashboard({
             </span>
             <div>
               <strong>
-                {demo ? "Demo " : ""}
-                {snapshot ? roleLabels[snapshot.role] : "Operator"}
+                {demo ? t("Demo ") : ""}
+                {snapshot ? t(roleLabels[snapshot.role]) : t("Operator")}
               </strong>
-              <small>{demo ? "Local session" : "Supabase session"}</small>
+              <small>{demo ? t("Local session") : t("Supabase session")}</small>
             </div>
             <button
               className="pf-icon-btn"
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={t("Sign out")}
+              title={t("Sign out")}
               disabled={pending}
               onClick={onLogout}
             >
@@ -732,20 +761,21 @@ function Dashboard({
         <header className="pf-top">
           <span className="pf-location">
             <Icon name="box" size={17} />
-            Campus Parcel Service
+            {t("Campus Parcel Service")}
           </span>
           <div>
+            <LanguageToggle />
             <span className="pf-demo">
               <i />
               {demo
-                ? "Local demo"
+                ? t("Local demo")
                 : connected && !readError
-                  ? "Live updates"
-                  : "Checking for updates"}
+                  ? t("Live updates")
+                  : t("Checking for updates")}
             </span>
             <button
               className="pf-icon-btn pf-mobile-logout"
-              aria-label="Sign out"
+              aria-label={t("Sign out")}
               disabled={pending}
               onClick={onLogout}
             >
@@ -760,8 +790,10 @@ function Dashboard({
               {snapshot && (
                 <p>
                   <Icon name="calendar" size={16} />
-                  {shiftDate.format(new Date(now))} <span>·</span>{" "}
-                  {stationTime.format(new Date(now))} MYT
+                  {(locale === "zh" ? shiftDateZh : shiftDate).format(
+                    new Date(now),
+                  )}{" "}
+                  <span>·</span> {stationTime.format(new Date(now))} MYT
                 </p>
               )}
             </div>
@@ -772,7 +804,7 @@ function Dashboard({
                 onClick={() => void run(async () => {}, "Queue refreshed.")}
               >
                 <Icon name="refresh" size={17} />
-                <span>Refresh</span>
+                <span>{t("Refresh")}</span>
               </button>
               {snapshot && serving && (
                 <button
@@ -805,15 +837,15 @@ function Dashboard({
                     size={17}
                   />
                   {snapshot.operatingStatus === "paused"
-                    ? "Resume issuance"
-                    : "Pause issuance"}
+                    ? t("Resume issuance")
+                    : t("Pause issuance")}
                 </button>
               )}
             </div>
           </div>
           {readError && (
             <p className="pf-notice pf-notice-error" role="alert">
-              {readError}
+              {tm(readError)}
             </p>
           )}
           {notice && (
@@ -821,10 +853,10 @@ function Dashboard({
               className={`pf-notice ${notice.error ? "pf-notice-error" : ""}`}
               role={notice.error ? "alert" : "status"}
             >
-              {notice.text}
+              {tm(notice.text)}
               <button
                 className="pf-icon-btn"
-                aria-label="Dismiss message"
+                aria-label={t("Dismiss message")}
                 onClick={() => setNotice(null)}
               >
                 <Icon name="close" size={16} />
@@ -894,7 +926,9 @@ function Dashboard({
             </>
           ) : (
             !notice &&
-            !readError && <p role="status">Loading the station workspace…</p>
+            !readError && (
+              <p role="status">{t("Loading the station workspace…")}</p>
+            )
           )}
         </main>
       </div>
@@ -923,6 +957,7 @@ function LiveStaffWorkspace({ onDemo }: { onDemo: (role: StaffRole) => void }) {
     authConfigured ? undefined : null,
   );
   const [authError, setAuthError] = useState<string | null>(null);
+  const { t, tm } = useI18n();
   const [client] = useState(() =>
     createLiveStaffClient(async () => {
       const auth = getStaffAuth();
@@ -990,7 +1025,7 @@ function LiveStaffWorkspace({ onDemo }: { onDemo: (role: StaffRole) => void }) {
   if (userId === undefined)
     return (
       <main className="pf-login">
-        <p role="status">Checking your session…</p>
+        <p role="status">{t("Checking your session…")}</p>
       </main>
     );
   if (userId)
@@ -998,7 +1033,7 @@ function LiveStaffWorkspace({ onDemo }: { onDemo: (role: StaffRole) => void }) {
       <>
         {authError && (
           <p className="pf-notice pf-notice-error" role="alert">
-            {authError}
+            {tm(authError)}
           </p>
         )}
         <Dashboard

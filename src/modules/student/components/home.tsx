@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/lib/i18n/context";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import { Icon } from "./icon";
 import { EstimateNote, Freshness, LoadingState } from "./common";
@@ -16,6 +17,7 @@ export function StudentHome() {
   const requestKey = useRef<string | null>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  const { t, tm } = useI18n();
   useEffect(() => {
     if (!uncertainWrite) requestKey.current = null;
   }, [uncertainWrite]);
@@ -24,10 +26,10 @@ export function StudentHome() {
   const closed = queue.operatingStatus === "closed";
   const paused = queue.operatingStatus === "paused";
   const status = closed
-    ? "Closed for today"
+    ? t("Closed for today")
     : paused
-      ? "Issuance paused"
-      : "Open for pickup";
+      ? t("Issuance paused")
+      : t("Open for pickup");
   function issue() {
     void action.write(
       async () => {
@@ -70,30 +72,32 @@ export function StudentHome() {
       <section className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>
-            <span /> CAMPUS LIFE, UNINTERRUPTED
+            <span /> {t("CAMPUS LIFE, UNINTERRUPTED")}
           </p>
           <h1>
-            Your pickup.
+            {t("Your pickup.")}
             <br />
-            <em>On your time.</em>
+            <em>{t("On your time.")}</em>
           </h1>
           <p className={styles.heroDescription}>
-            Less time in line. More time for what’s next.
-            <br className={styles.desktopBreak} /> Your campus parcel pickup, a
-            little smarter.
+            {t("Less time in line. More time for what’s next.")}
+            <br className={styles.desktopBreak} />{" "}
+            {t("Your campus parcel pickup, a little smarter.")}
           </p>
         </div>
         <div className={styles.heroArt} aria-hidden="true">
           <span className={styles.orbit} />
           <span className={styles.orbitTwo} />
           <div className={styles.floatingCheck}>
-            <Icon name="check" size={18} /> A smoother pickup
+            <Icon name="check" size={18} /> {t("A smoother pickup")}
           </div>
           <div className={styles.parcelArt}>
             <Icon name="box" size={96} />
           </div>
           <span className={styles.artSpark}>✦</span>
-          <span className={styles.artCaption}>GOOD THINGS ARE ON THE WAY</span>
+          <span className={styles.artCaption}>
+            {t("GOOD THINGS ARE ON THE WAY")}
+          </span>
         </div>
       </section>
       <div className={styles.homeGrid}>
@@ -101,7 +105,7 @@ export function StudentHome() {
           <div className={styles.cardHeading}>
             <div>
               <span className={styles.sectionLabel}>
-                <Icon name="pin" size={15} /> YOUR COLLECTION POINT
+                <Icon name="pin" size={15} /> {t("YOUR COLLECTION POINT")}
               </span>
               <h2 id="station-title">{queue.stationName}</h2>
             </div>
@@ -119,19 +123,19 @@ export function StudentHome() {
             </span>
           </div>
           <p className={styles.hours}>
-            <Icon name="clock" size={15} /> Daily, 2:00 PM – 5:00 PM{" "}
-            <span>· Kuala Lumpur time</span>
+            <Icon name="clock" size={15} /> {t("Daily, 2:00 PM – 5:00 PM")}{" "}
+            <span>{t("· Kuala Lumpur time")}</span>
           </p>
           <div className={styles.queueStage}>
             <div>
-              <span className={styles.sectionLabel}>NOW SERVING</span>
+              <span className={styles.sectionLabel}>{t("NOW SERVING")}</span>
               <strong className={styles.servingNumber}>
                 {queue.currentlyCalled ?? "—"}
               </strong>
               <span className={styles.subtle}>
                 {closed
-                  ? "We’ll see you at the next opening."
-                  : "One shared queue. One service counter."}
+                  ? t("We’ll see you at the next opening.")
+                  : t("One shared queue. One service counter.")}
               </span>
             </div>
             <div className={styles.queueMiniArt} aria-hidden="true">
@@ -146,7 +150,7 @@ export function StudentHome() {
             <div>
               <Icon name="users" />
               <span>
-                People waiting
+                {t("People waiting")}
                 <strong>
                   {queue.waitingCount.toString().padStart(2, "0")}
                 </strong>
@@ -155,10 +159,10 @@ export function StudentHome() {
             <div>
               <Icon name="clock" />
               <span>
-                Estimated time to call
+                {t("Estimated time to call")}
                 <strong>
                   {closed ? "—" : `~${estimate.minutes}`}
-                  <small>{!closed && " min"}</small>
+                  <small>{!closed && ` ${t("min")}`}</small>
                 </strong>
               </span>
             </div>
@@ -168,7 +172,7 @@ export function StudentHome() {
               href={href("/student/ticket")}
               className={styles.primaryButton}
             >
-              <Icon name="ticket" /> View my ticket ·{" "}
+              <Icon name="ticket" /> {t("View my ticket")} ·{" "}
               {activeTicket.displayNumber}
               <Icon name="arrow" />
             </Link>
@@ -185,20 +189,24 @@ export function StudentHome() {
               }
             >
               <Icon name="ticket" />
-              {action.busy ? "Getting your ticket…" : "Get a Ticket"}
+              {action.busy ? t("Getting your ticket…") : t("Get a Ticket")}
               <Icon name="arrow" />
             </button>
           )}
           <p className={styles.buttonHint}>
             {closed
-              ? "Ticketing opens daily at 2:00 PM. No overnight queue."
+              ? t("Ticketing opens daily at 2:00 PM. No overnight queue.")
               : paused
                 ? queue.pauseReason
                 : snapshot.persistenceAvailable
                   ? demo
-                    ? "No sign-up. Your synthetic ticket stays in this browser."
-                    : "No sign-up. Recovery uses this site's secure browser cookie."
-                  : "No sign-up. Ticket is kept for this session only."}
+                    ? t(
+                        "No sign-up. Your synthetic ticket stays in this browser.",
+                      )
+                    : t(
+                        "No sign-up. Recovery uses this site's secure browser cookie.",
+                      )
+                  : t("No sign-up. Ticket is kept for this session only.")}
           </p>
           <EstimateNote />
           <Freshness />
@@ -208,58 +216,62 @@ export function StudentHome() {
             <span className={styles.sparkTile}>
               <Icon name="spark" size={27} />
             </span>
-            <span className={styles.promoPill}>YOUR PICKUP CO-PILOT</span>
+            <span className={styles.promoPill}>
+              {t("YOUR PICKUP CO-PILOT")}
+            </span>
           </div>
           <h2>
-            Good timing.
-            <br />A little AI thinking.
+            {t("Good timing.")}
+            <br />
+            {t("A little AI thinking.")}
           </h2>
           <p>
-            Class at three? Plans after? Find a pickup moment that fits your
-            day.
+            {t(
+              "Class at three? Plans after? Find a pickup moment that fits your day.",
+            )}
           </p>
           <div className={styles.previewBubble}>
-            “I have class until 3:30 PM.
+            {t("“I have class until 3:30 PM.")}
             <br />
-            When should I pick up?”
+            {t("When should I pick up?”")}
           </div>
           <div className={styles.previewAnswer}>
             <Icon name="spark" size={18} />
-            <p>Let’s look at the queue and closing time together.</p>
+            <p>{t("Let’s look at the queue and closing time together.")}</p>
           </div>
           <Link
             href={href("/student/assistant")}
             className={styles.assistantButton}
           >
-            Ask AI Pickup Assistant <Icon name="arrow" size={18} />
+            {t("Ask AI Pickup Assistant")} <Icon name="arrow" size={18} />
           </Link>
           <span className={styles.promoFootnote}>
             {demo
-              ? "Synthetic conversations. You’re always in control."
-              : "Live Personal Agent integration is not yet available."}
+              ? t("Synthetic conversations. You’re always in control.")
+              : t("Live Personal Agent integration is not yet available.")}
           </span>
         </aside>
       </div>
       <section className={styles.stepsSection}>
         <div className={styles.stepsHeading}>
-          <h2>A calmer way to collect.</h2>
-          <span>Three simple steps. More room in your day.</span>
+          <h2>{t("A calmer way to collect.")}</h2>
+          <span>{t("Three simple steps. More room in your day.")}</span>
         </div>
         <div className={styles.steps}>
           <div>
             <span>01</span>
-            <h3>Join from anywhere</h3>
-            <p>Get one ticket during opening hours.</p>
+            <h3>{t("Join from anywhere")}</h3>
+            <p>{t("Get one ticket during opening hours.")}</p>
           </div>
           <div>
             <span>02</span>
-            <h3>Keep your day moving</h3>
-            <p>Check your place. We’ll flag when you’re close.</p>
+            <h3>{t("Keep your day moving")}</h3>
+            <p>{t("Check your place. We’ll flag when you’re close.")}</p>
           </div>
           <div>
             <span>03</span>
-            <h3>Head over when called</h3>
-            <p>Staff will verify your parcel at the counter.</p>
+            <h3>{t("Head over when called")}</h3>
+            <p>{t("Staff will verify your parcel at the counter.")}</p>
           </div>
         </div>
       </section>
@@ -267,7 +279,7 @@ export function StudentHome() {
         dialogRef={confirmation}
         snapshot={snapshot}
         busy={action.busy}
-        error={action.error}
+        error={action.error && tm(action.error)}
         uncertain={Boolean(uncertainWrite)}
         onConfirm={issue}
         onClose={action.clearError}

@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import type { StudentSnapshot } from "../types";
 import { Icon } from "./icon";
 import styles from "../student.module.css";
@@ -23,6 +24,7 @@ export function IssueConfirmation({
   onClose(): void;
 }) {
   const { queue, activeTicket, estimate } = snapshot;
+  const { t } = useI18n();
   const open = queue.operatingStatus === "open";
   return (
     <dialog
@@ -70,63 +72,73 @@ export function IssueConfirmation({
         <button
           type="button"
           className={styles.issueClose}
-          aria-label="Close ticket confirmation"
+          aria-label={t("Close ticket confirmation")}
           disabled={busy}
           onClick={() => dialogRef.current?.close()}
         >
           ×
         </button>
       </div>
-      <p className={styles.eyebrow}>YOUR NEXT PICKUP</p>
-      <h2 id="issue-confirm-heading">Ready to join the queue?</h2>
+      <p className={styles.eyebrow}>{t("YOUR NEXT PICKUP")}</p>
+      <h2 id="issue-confirm-heading">{t("Ready to join the queue?")}</h2>
       <p>
-        Review the queue before taking a ticket. Nothing is issued until you
-        confirm.
+        {t(
+          "Review the queue before taking a ticket. Nothing is issued until you confirm.",
+        )}
       </p>
       <div className={styles.issueStation}>
         <strong>{queue.stationName}</strong>
         <span>
           {open
-            ? "Open for pickup"
+            ? t("Open for pickup")
             : queue.operatingStatus === "paused"
-              ? "Ticketing paused"
-              : "Station closed"}
+              ? t("Ticketing paused")
+              : t("Station closed")}
         </span>
       </div>
       <div className={styles.issueNumbers}>
         <div>
-          <small>People waiting</small>
+          <small>{t("People waiting")}</small>
           <strong>{queue.waitingCount}</strong>
         </div>
         <div>
-          <small>Estimated time to call</small>
-          <strong>{open ? `~${estimate.minutes} min` : "Unavailable"}</strong>
+          <small>{t("Estimated time to call")}</small>
+          <strong>
+            {open
+              ? t("~{minutes} min", { minutes: estimate.minutes })
+              : t("Unavailable")}
+          </strong>
         </div>
       </div>
       <p className={styles.issueClosing} id="issue-confirm-warning">
         <Icon name="clock" size={20} />
         <span>
-          Closes at <strong>5:00 PM · Kuala Lumpur time</strong>. Unfinished
-          waiting or called tickets expire at closing and do not carry over to
-          another day. Estimates exclude travel and your own service time.
+          {t("Closes at")} <strong>{t("5:00 PM · Kuala Lumpur time")}</strong>
+          {t(
+            ". Unfinished waiting or called tickets expire at closing and do not carry over to another day. Estimates exclude travel and your own service time.",
+          )}
         </span>
       </p>
       {activeTicket && (
         <p role="status">
-          You already have active ticket {activeTicket.displayNumber}. Close
-          this sheet and open My Ticket; no new request will be sent.
+          {t(
+            "You already have active ticket {ticket}. Close this sheet and open My Ticket; no new request will be sent.",
+            { ticket: activeTicket.displayNumber },
+          )}
         </p>
       )}
       {!open && (
         <p role="status">
-          Ticketing changed while you were reviewing. No ticket can be issued
-          now.
+          {t(
+            "Ticketing changed while you were reviewing. No ticket can be issued now.",
+          )}
         </p>
       )}
       {uncertain && (
         <p role="status">
-          The previous request needs recovery. Close this sheet and use Retry
-          same request; do not request another ticket.
+          {t(
+            "The previous request needs recovery. Close this sheet and use Retry same request; do not request another ticket.",
+          )}
         </p>
       )}
       {error && (
@@ -141,7 +153,7 @@ export function IssueConfirmation({
           disabled={busy}
           onClick={() => dialogRef.current?.close()}
         >
-          Not Now
+          {t("Not Now")}
         </button>
         <button
           type="button"
@@ -149,7 +161,7 @@ export function IssueConfirmation({
           disabled={busy || !open || Boolean(activeTicket) || uncertain}
           onClick={onConfirm}
         >
-          {busy ? "Getting your ticket…" : "Confirm & Get Ticket"}
+          {busy ? t("Getting your ticket…") : t("Confirm & Get Ticket")}
         </button>
       </div>
     </dialog>

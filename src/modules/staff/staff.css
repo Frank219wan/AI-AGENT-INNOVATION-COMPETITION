@@ -1101,3 +1101,8 @@
     padding-inline: 4px;
   }
 }
+.pf-login-card .pf-login-lang {
+  float: right;
+  width: auto;
+  justify-content: center;
+}

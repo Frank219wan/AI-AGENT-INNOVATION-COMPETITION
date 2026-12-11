@@ -2390,3 +2390,8 @@
     padding: 28px;
   }
 }
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
