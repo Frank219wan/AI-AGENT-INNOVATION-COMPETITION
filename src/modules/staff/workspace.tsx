@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -13,6 +14,7 @@ import { createLiveStaffClient } from "./live-client";
 import { getStaffAuth } from "./staff-auth";
 import type { Announcement } from "@/lib/contracts/approvals";
 import type { StaffAction, StaffQueueSnapshot } from "@/lib/contracts/queue";
+import { getStaffOperationsReport } from "@/modules/operations-agent/staff-report";
 import { StaffClientError, type StaffClient, type StaffRole } from "./client";
 import { createMockStaffClient } from "./mock-client";
 import { Icon } from "./icons";
@@ -28,7 +30,13 @@ type View = "overview" | "queue" | "operations" | "settings";
 type Confirmation =
   | { type: "pause"; version: number }
   | { type: "complete"; action: StaffAction; ticket: string }
-  | { type: "announcement"; text: string; stationId: string; version: number };
+  | {
+      type: "announcement";
+      text: string;
+      stationId: string;
+      operatingDate: string;
+      version: number;
+    };
 const views = [
   {
     id: "overview",
@@ -562,10 +570,22 @@ function Dashboard({
 
   // The backend still owns expiration and counts. Effective hours immediately
   // gate controls while the closing read is in progress or issuance was paused.
-  const displaySnapshot =
-    snapshot && !hoursOpen && snapshot.operatingStatus !== "closed"
-      ? { ...snapshot, operatingStatus: "closed" as const }
-      : snapshot;
+  const displaySnapshot = useMemo(
+    () =>
+      snapshot && !hoursOpen && snapshot.operatingStatus !== "closed"
+        ? { ...snapshot, operatingStatus: "closed" as const }
+        : snapshot,
+    [snapshot, hoursOpen],
+  );
+  const operations = useMemo(
+    () =>
+      displaySnapshot
+        ? getStaffOperationsReport(displaySnapshot, {
+            source: demo ? "synthetic" : "staff_metrics",
+          })
+        : null,
+    [demo, displaySnapshot],
+  );
   const writesBlocked = pending || Boolean(readError);
 
   async function run(operation: () => Promise<void>, success: string) {
@@ -659,17 +679,32 @@ function Dashboard({
         () => client.act(confirmation.action),
         `${confirmation.ticket} completed.`,
       );
-    } else if (client.kind === "demo") {
-      void run(async () => {
-        const { text, stationId, version } = confirmation;
-        const handle = await client.approve({ text, stationId });
-        const announcement = await client.publish({
-          text,
-          approvalId: handle.approvalId,
-          expectedVersion: version,
+    } else {
+      const { text, stationId, operatingDate, version } = confirmation;
+      if (
+        snapshot?.stationId !== stationId ||
+        snapshot.operatingDate !== operatingDate
+      ) {
+        setNotice({
+          text: "The station or shift changed. Review the draft again before publishing.",
+          error: true,
         });
-        setPublished((items) => [announcement, ...items]);
-      }, "Announcement published to the demo station.");
+        return;
+      }
+      void run(
+        async () => {
+          const handle = await client.approve({ text, stationId });
+          const announcement = await client.publish({
+            text,
+            approvalId: handle.approvalId,
+            expectedVersion: version,
+          });
+          setPublished((items) => [announcement, ...items]);
+        },
+        demo
+          ? "Announcement published to the demo station."
+          : "Announcement published to the station.",
+      );
     }
   }
 
@@ -683,19 +718,17 @@ function Dashboard({
       <aside className="pf-sidebar">
         <Brand />
         <nav aria-label="Staff navigation">
-          {views
-            .filter(({ id }) => demo || id !== "operations")
-            .map(({ id, label, icon }) => (
-              <button
-                key={id}
-                aria-current={id === view ? "page" : undefined}
-                onClick={() => changeView(id)}
-                title={label}
-              >
-                <Icon name={icon} size={19} />
-                <span>{label}</span>
-              </button>
-            ))}
+          {views.map(({ id, label, icon }) => (
+            <button
+              key={id}
+              aria-current={id === view ? "page" : undefined}
+              onClick={() => changeView(id)}
+              title={label}
+            >
+              <Icon name={icon} size={19} />
+              <span>{label}</span>
+            </button>
+          ))}
         </nav>
         <div className="pf-sidebar-bottom">
           <div className="pf-side-hours">
@@ -853,25 +886,29 @@ function Dashboard({
                       busy={writesBlocked || !hoursOpen}
                       onAction={ticketAction}
                     />
-                    {demo && (
+                    {operations && (
                       <OperationsPreview
-                        snapshot={displaySnapshot}
+                        operations={operations}
+                        demo={demo}
                         onOpen={() => changeView("operations")}
                       />
                     )}
                   </div>
                 </div>
               )}
-              {view === "operations" && demo && (
+              {view === "operations" && operations && (
                 <OperationsPanel
-                  snapshot={displaySnapshot}
-                  busy={pending}
+                  key={`${displaySnapshot.stationId}:${displaySnapshot.operatingDate}`}
+                  operations={operations}
+                  demo={demo}
+                  busy={writesBlocked}
                   published={published}
                   onReview={(text) =>
                     setConfirmation({
                       type: "announcement",
                       text,
                       stationId: displaySnapshot.stationId,
+                      operatingDate: displaySnapshot.operatingDate,
                       version: displaySnapshot.version,
                     })
                   }

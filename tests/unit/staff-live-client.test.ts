@@ -106,3 +106,135 @@ describe("live staff queue client", () => {
     });
   });
 });
+
+describe("live staff announcement client", () => {
+  const stationId = "00000000-0000-4000-8000-000000000001";
+  const approvalId = "00000000-0000-4000-8000-000000000021";
+  const text = " Closing notice.\n  Please check your ticket. ";
+  const approvalRequest = { stationId, text };
+  const publishRequest = { text, approvalId, expectedVersion: 42 };
+  const handle = {
+    approvalId,
+    action: "publish_announcement",
+    text,
+    expiresAt: "2026-12-11T08:56:00.000Z",
+  };
+  const announcement = {
+    id: "00000000-0000-4000-8000-000000000022",
+    text,
+    status: "published",
+    publishedAt: "2026-12-11T08:54:01.000Z",
+  };
+
+  it("sends the exact reviewed text to both routes with a staff bearer token", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ data: handle }, { status: 201 }))
+      .mockResolvedValueOnce(
+        Response.json(
+          { data: { announcement, queueVersion: 43 } },
+          { status: 201 },
+        ),
+      );
+    const client = createLiveStaffClient(async () => "session-token", send);
+
+    expect(send).not.toHaveBeenCalled();
+    const approved = await client.approve(approvalRequest);
+    expect(send).toHaveBeenCalledTimes(1);
+    await expect(
+      client.publish({ ...publishRequest, approvalId: approved.approvalId }),
+    ).resolves.toEqual(announcement);
+
+    const [[approvalPath, approval], [publishPath, publish]] = send.mock.calls;
+    expect(approvalPath).toBe("/api/staff/announcements/approval");
+    expect(publishPath).toBe("/api/staff/announcements");
+    expect(approval?.body).toBe(JSON.stringify(approvalRequest));
+    expect(publish?.body).toBe(JSON.stringify(publishRequest));
+    for (const request of [approval, publish]) {
+      const headers = new Headers(request?.headers);
+      expect(request?.method).toBe("POST");
+      expect(request?.cache).toBe("no-store");
+      expect(headers.get("authorization")).toBe("Bearer session-token");
+      expect(headers.get("content-type")).toBe("application/json");
+    }
+  });
+
+  it.each([
+    { ...handle, text: text.trim() },
+    { ...handle, action: "issue_ticket" },
+  ])(
+    "fails closed on an approval for different text or action",
+    async (data) => {
+      const send = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(Response.json({ data }));
+      const client = createLiveStaffClient(async () => "session-token", send);
+
+      await expect(client.approve(approvalRequest)).rejects.toMatchObject({
+        code: "APPROVAL_REQUIRED",
+      });
+      expect(send).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("does not retry creating an approval after a disconnect", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new TypeError("disconnect"));
+    const client = createLiveStaffClient(async () => "session-token", send);
+
+    await expect(client.approve(approvalRequest)).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries an interrupted publication only with the original request", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("connection interrupted"))
+      .mockResolvedValueOnce(
+        Response.json({ data: { announcement, queueVersion: 43 } }),
+      );
+    const client = createLiveStaffClient(async () => "session-token", send);
+
+    await expect(client.publish(publishRequest)).resolves.toEqual(announcement);
+    expect(send).toHaveBeenCalledTimes(2);
+    for (const [path, options] of send.mock.calls) {
+      expect(path).toBe("/api/staff/announcements");
+      expect(options?.body).toBe(JSON.stringify(publishRequest));
+      expect(new Headers(options?.headers).has("idempotency-key")).toBe(false);
+    }
+  });
+
+  it("requires an approval ID before sending any publication request", async () => {
+    const send = vi.fn<typeof fetch>();
+    const client = createLiveStaffClient(async () => "session-token", send);
+
+    await expect(
+      client.publish({ ...publishRequest, approvalId: "" }),
+    ).rejects.toThrow();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("surfaces an expired approval without retrying or issuing a new one", async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json(
+        {
+          error: {
+            code: "APPROVAL_EXPIRED",
+            message: "Confirmation expired or already used; confirm again",
+            requestId: "test-request",
+          },
+        },
+        { status: 409 },
+      ),
+    );
+    const client = createLiveStaffClient(async () => "session-token", send);
+
+    await expect(client.publish(publishRequest)).rejects.toMatchObject({
+      code: "APPROVAL_EXPIRED",
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});

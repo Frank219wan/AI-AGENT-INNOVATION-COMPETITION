@@ -8,9 +8,11 @@ Create synthetic users in local Supabase Auth and link them to the station in `s
 
 Queue reads refresh from Realtime hints, on reconnect, when the tab becomes visible, and every ten seconds while disconnected. The dashboard uses the server snapshot time for the countdown and refreshes at the operating boundaries. The server decides ticket state and expiry. An interrupted queue action is retried once with the original idempotency key. A conflict refreshes the queue for staff review.
 
+Open **Operations Agent** for live queue analysis and a suggested announcement. **Review announcement** shows the exact text. **Approve and publish** requests server approval and publishes with that approval ID. See the [Operations Agent guide](../operations-agent/README.md).
+
 ## Synthetic demo
 
-Use the demo role buttons or open `/staff?demo=manager` directly. The demo starts at 14:16 Malaysia time and resets on reload or sign-out. It also shows manager station editing, estimated metrics, and announcement approval. Those controls remain demo-only in this phase.
+Use the demo role buttons or open `/staff?demo=manager` directly. The demo starts at 14:16 Malaysia time and resets on reload or sign-out. It also shows simulated metrics, announcement approval, and demo manager station editing.
 
 ## Verification
 

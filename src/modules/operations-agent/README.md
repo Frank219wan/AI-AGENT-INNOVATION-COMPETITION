@@ -5,13 +5,28 @@ closing forecast from a station-scoped snapshot. `getMockOperationsReport`
 exercises the same calculation with synthetic data and adds staff
 recommendations and an announcement draft when analysis is due.
 
+## Use the staff dashboard
+
+1. Sign in to `/staff` as an active staff member on a configured test stack.
+   Open **Operations Agent** to see the report from the authenticated
+   `GET /api/staff/queue` response.
+2. Select **Use suggested copy** to refresh the draft from the current queue,
+   then edit it if needed. **Review announcement** displays the exact text.
+3. Choose **Approve and publish** to request a server approval and publish that
+   exact text with the returned approval ID. Cancel returns to the draft.
+
+The staff snapshot includes full shift outcome totals and at most 20 recent
+terminal tickets across all outcomes. Live service pace uses the valid
+completions in that bounded history. When the history cannot cover the
+requested window, the report leaves the skip rate unavailable.
+
 ## Use the read-only metrics tool
 
 `createMockOperationsMetricsTool()` returns a tool that M2’s `runAgent` can
 register for synthetic evaluation. The model supplies `{ stationId, windowMinutes }`
 and receives queue depth, service pace and its basis, skip rate, sample size
-and observation time. The staff dashboard can continue to read the full report
-from `getMockOperationsReport`.
+and observation time. For fixture-based consumers, `getMockOperationsReport`
+provides the full mock report.
 
 For live use, call `createOperationsMetricsTool({ stationId, readReport })` in
 the server after staff authorization. Pass the station ID from the authorized
@@ -58,8 +73,7 @@ the separate server approval workflow.
 4. Run `pnpm format:check` and `NEXT_TELEMETRY_DISABLED=1 pnpm check` for
    repository-wide verification.
 
-The live integration still needs M1’s staff metrics and approval services, M2’s
-runtime handoff, and M4’s dashboard to supply the active state and cooldown
-timestamp. Use the server’s observation time for `asOf`. If multiple dashboards
-can start analysis, claim the station’s cooldown in shared state before
-invoking the runtime so those dashboards cannot trigger duplicate runs.
+The staff dashboard uses the server observation time for `asOf` and computes the
+report and suggested copy locally. If multiple dashboards later invoke model
+analysis, claim the station’s cooldown in shared state before invoking the
+runtime so those dashboards cannot trigger duplicate runs.

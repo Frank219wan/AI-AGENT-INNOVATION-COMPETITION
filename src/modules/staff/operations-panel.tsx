@@ -1,69 +1,53 @@
 import { useState } from "react";
 import type { Announcement } from "@/lib/contracts/approvals";
-import type { StaffQueueSnapshot } from "@/lib/contracts/queue";
-import { COMPETITION_RULES } from "@/lib/business-rules";
+import { getOperationsAnnouncementText } from "../operations-agent/recommendations";
+import type { StaffOperationsReport } from "../operations-agent/staff-report";
 import { Icon } from "./icons";
 import { stationTime } from "./queue-panel";
 
-const { congestion, waitEstimate } = COMPETITION_RULES.agent;
+const minutesFormat = new Intl.NumberFormat("en-GB", {
+  maximumFractionDigits: 1,
+});
+const percentFormat = new Intl.NumberFormat("en-GB", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
 
-function getOperations(snapshot: StaffQueueSnapshot) {
-  const count = snapshot.waitingCount;
-  const notServing = snapshot.operatingStatus === "closed";
-  const close = Date.parse(
-    `${snapshot.operatingDate}T${COMPETITION_RULES.station.closingTime}:00+08:00`,
-  );
-  const remaining = Math.max(
-    0,
-    Math.floor((close - Date.parse(snapshot.asOf)) / 60_000),
-  );
-  const capacity = notServing
-    ? 0
-    : Math.floor(remaining / waitEstimate.fallbackServiceMinutes);
-  const risk = Math.max(
-    0,
-    count + Number(Boolean(snapshot.current)) - capacity,
-  );
-  const level =
-    count >= congestion.criticalFromWaiting
-      ? "Critical"
-      : count >= congestion.highFromWaiting
-        ? "High"
-        : count >= congestion.normalFromWaiting
-          ? "Normal"
-          : "Low";
-  return {
-    risk,
-    level,
-    capacity,
-    message: notServing
-      ? "The station is closed."
-      : risk > 0
-        ? "The remaining shift may be too short to serve everyone. Review a closing notice."
-        : count >= congestion.highFromWaiting
-          ? "Keep an eye on the queue and review a notice if delays continue."
-          : "The queue is within expected limits. Continue serving in arrival order.",
-  };
+function formatMinutes(minutes: number | null) {
+  if (minutes === null) return "Unavailable";
+  if (minutes > 0 && minutes < 1) return "<1 min";
+  return `${minutesFormat.format(minutes)} min`;
 }
 
-function startDraft(snapshot: StaffQueueSnapshot, risk: number) {
-  const close = COMPETITION_RULES.station.closingTime;
-  if (snapshot.operatingStatus === "closed") {
-    return `The parcel station is closed. Please request a new ticket during the next shift from 14:00 to ${close}.`;
-  }
-  return risk > 0
-    ? `The parcel station closes at ${close}. Some tickets may expire before service. If yours expires, please request a new ticket during the next shift.`
-    : `The parcel station closes at ${close}. Please have your ticket ready when called. Any unfinished tickets will expire at closing.`;
+function formatCongestion(level: StaffOperationsReport["congestion"]["level"]) {
+  return level.charAt(0).toUpperCase() + level.slice(1);
+}
+
+function getWaitContext(operations: StaffOperationsReport) {
+  const { basis, sampleSize, caveat } = operations.waitEstimate;
+  if (basis === "insufficient_data") return caveat;
+  const samples = `${sampleSize} valid completion${sampleSize === 1 ? "" : "s"}`;
+  const pace = formatMinutes(operations.metrics.servicePaceMinutes);
+  return basis === "recent_service"
+    ? `Median service pace is ${pace} per pickup from ${samples}.`
+    : `Assumes ${pace} per pickup (${samples}).`;
 }
 
 export function OperationsPreview({
-  snapshot,
+  operations,
+  demo,
   onOpen,
 }: {
-  snapshot: StaffQueueSnapshot;
+  operations: StaffOperationsReport;
+  demo: boolean;
   onOpen: () => void;
 }) {
-  const { message, level } = getOperations(snapshot);
+  const status =
+    operations.operatingStatus === "unavailable"
+      ? "Analysis unavailable"
+      : operations.operatingStatus === "closed"
+        ? "Station closed"
+        : `${formatCongestion(operations.congestion.level)} congestion`;
   return (
     <section className="pf-ops-preview">
       <div className="pf-ops-heading">
@@ -72,10 +56,15 @@ export function OperationsPreview({
         </div>
         <div>
           <h2>Operations Agent</h2>
-          <small>{level} congestion · Demo</small>
+          <small>
+            {status} · {demo ? "Demo" : "Live queue"}
+          </small>
         </div>
       </div>
-      <p>{message}</p>
+      <p>
+        {operations.staffRecommendations[0] ??
+          "The queue is within expected limits. Continue serving in arrival order."}
+      </p>
       <button className="pf-text-btn" onClick={onOpen}>
         View operations <Icon name="arrow" size={16} />
       </button>
@@ -84,20 +73,27 @@ export function OperationsPreview({
 }
 
 export function OperationsPanel({
-  snapshot,
+  operations,
+  demo,
   busy,
   published,
   onReview,
 }: {
-  snapshot: StaffQueueSnapshot;
+  operations: StaffOperationsReport;
+  demo: boolean;
   busy: boolean;
   published: Announcement[];
   onReview: (text: string) => void;
 }) {
-  const operations = getOperations(snapshot);
-  const [draft, setDraft] = useState(() =>
-    startDraft(snapshot, operations.risk),
-  );
+  const { closing, congestion, history, metrics, shiftCounts, waitEstimate } =
+    operations;
+  const suggestion = getOperationsAnnouncementText(operations) ?? "";
+  const [draft, setDraft] = useState(suggestion);
+  const unavailable = operations.operatingStatus === "unavailable";
+  const serving = waitEstimate.minutes !== null;
+  const shiftTotals = unavailable ? null : shiftCounts;
+  const atRisk =
+    closing.estimatedUnservedWaiting + Number(closing.calledAtRisk);
   return (
     <div className="pf-columns">
       <section className="pf-panel pf-pad">
@@ -107,7 +103,7 @@ export function OperationsPanel({
           className="pf-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (draft.trim()) onReview(draft);
+            if (!busy && draft.trim()) onReview(draft);
           }}
         >
           <label htmlFor="pf-draft">Announcement text</label>
@@ -124,8 +120,8 @@ export function OperationsPanel({
             <button
               type="button"
               className="pf-btn"
-              disabled={busy}
-              onClick={() => setDraft(startDraft(snapshot, operations.risk))}
+              disabled={busy || !suggestion}
+              onClick={() => setDraft(suggestion)}
             >
               <Icon name="sparkle" size={16} />
               Use suggested copy
@@ -152,7 +148,11 @@ export function OperationsPanel({
               ))}
             </ol>
           ) : (
-            <p>No demo announcements published yet.</p>
+            <p>
+              {demo
+                ? "No demo announcements published yet."
+                : "No announcements published in this session."}
+            </p>
           )}
         </div>
       </section>
@@ -166,26 +166,68 @@ export function OperationsPanel({
         <dl>
           <div>
             <dt>Congestion</dt>
-            <dd>{operations.level}</dd>
+            <dd>
+              {serving ? formatCongestion(congestion.level) : "Unavailable"}
+            </dd>
           </div>
           <div>
-            <dt>Estimated remaining pickups</dt>
-            <dd>{operations.capacity}</dd>
+            <dt>Estimated time to call</dt>
+            <dd>{formatMinutes(waitEstimate.minutes)}</dd>
+          </div>
+          <div>
+            <dt>Time until closing</dt>
+            <dd>{formatMinutes(serving ? closing.remainingMinutes : null)}</dd>
+          </div>
+          <div>
+            <dt>Estimated pickup slots for waiting tickets</dt>
+            <dd>
+              {unavailable ? "Unavailable" : closing.estimatedWaitingCapacity}
+            </dd>
           </div>
           <div>
             <dt>At risk of expiring</dt>
-            <dd>{operations.risk}</dd>
+            <dd>
+              {unavailable ? "Unavailable" : atRisk}
+              {closing.calledAtRisk && <small>Includes the current call</small>}
+            </dd>
+          </div>
+          <div>
+            <dt>Completed this shift</dt>
+            <dd>{shiftTotals?.completed ?? "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Skipped this shift</dt>
+            <dd>{shiftTotals?.skipped ?? "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Cancelled this shift</dt>
+            <dd>{shiftTotals?.cancelled ?? "Unavailable"}</dd>
           </div>
           <div>
             <dt>Expired this shift</dt>
-            <dd>{snapshot.counts.expired}</dd>
+            <dd>{shiftTotals?.expired ?? "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Skip rate over {metrics.windowMinutes} min</dt>
+            <dd>
+              {metrics.skipRate === null
+                ? "Unavailable"
+                : percentFormat.format(metrics.skipRate)}
+            </dd>
           </div>
         </dl>
-        <p>{operations.message}</p>
-        <small>
-          Mock analysis uses an assumed {waitEstimate.fallbackServiceMinutes}{" "}
-          min per pickup.
-        </small>
+        {operations.staffRecommendations.map((recommendation) => (
+          <p key={recommendation}>{recommendation}</p>
+        ))}
+        <small>{getWaitContext(operations)}</small>
+        {!demo && (
+          <small>
+            Live history includes up to 20 recent completed, skipped, cancelled,
+            or expired tickets.
+            {!history.windowComplete &&
+              " The skip rate is unavailable because the window is incomplete."}
+          </small>
+        )}
       </section>
     </div>
   );
