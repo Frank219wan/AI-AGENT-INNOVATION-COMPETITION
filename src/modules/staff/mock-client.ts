@@ -7,6 +7,7 @@ import {
 import {
   issuanceControlRequestSchema,
   staffActionSchema,
+  stationHoursRequestSchema,
   stationSettingsPatchSchema,
   type StaffTicketView,
 } from "@/lib/contracts/queue";
@@ -83,6 +84,10 @@ export function createMockStaffClient(
   let version = 42;
   let updated = DEMO_START;
   let pauseReason: string | null = null;
+  let hours: { open: string; close: string } = {
+    open: station.openingTime,
+    close: station.closingTime,
+  };
   const tickets = createFixtures();
   const approvals = new Map<string, ApprovalHandle>();
 
@@ -105,11 +110,11 @@ export function createMockStaffClient(
   function read() {
     const at = now();
     const date = localDate.format(at);
-    const open = Date.parse(`${date}T${station.openingTime}:00+08:00`);
-    const close = Date.parse(`${date}T${station.closingTime}:00+08:00`);
+    const open = Date.parse(`${date}T${hours.open}:00+08:00`);
+    const close = Date.parse(`${date}T${hours.close}:00+08:00`);
     for (const ticket of tickets) {
       const cutoff = Date.parse(
-        `${ticket.operatingDate}T${station.closingTime}:00+08:00`,
+        `${ticket.operatingDate}T${hours.close}:00+08:00`,
       );
       if (
         at >= cutoff &&
@@ -159,6 +164,7 @@ export function createMockStaffClient(
         updatedAt: iso(updated),
         asOf: iso(at),
         role,
+        hours: { ...hours },
         current: current && { ...current },
         waitingCount: waiting.length,
         waiting: waiting.slice(0, 200).map((ticket) => ({ ...ticket })),
@@ -229,6 +235,28 @@ export function createMockStaffClient(
         pauseReason = reason;
         bump(at);
       }
+    },
+    async setHours(input) {
+      if (role !== "manager")
+        throw new StaffClientError(
+          "FORBIDDEN",
+          "A manager must change the operating hours.",
+        );
+      const request = stationHoursRequestSchema.parse(input);
+      const { at } = read();
+      requireVersion(request.expectedVersion, version);
+      if (request.open === hours.open && request.close === hours.close) return;
+      if (
+        tickets.some(
+          (ticket) => ticket.status === "waiting" || ticket.status === "called",
+        )
+      )
+        throw new StaffClientError(
+          "CONFLICT",
+          "Finish or close out all waiting and called tickets before changing hours.",
+        );
+      hours = { open: request.open, close: request.close };
+      bump(at);
     },
     async saveSettings(input) {
       if (role !== "manager")

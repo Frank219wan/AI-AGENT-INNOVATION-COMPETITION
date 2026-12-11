@@ -13,11 +13,11 @@ begin
   if (select coalesce(sum(attempt_count),0) from public.rate_limit_buckets
       where scope='issue_browser' and subject_key=decode(lpad(to_hex(90000),64,'0'),'hex')) <> 1 then
     raise exception 'replay consumed quota'; end if;
-  if not public.station_is_open(null,'2030-12-09 06:00:00+00')
-     or not public.station_is_open(null,'2030-12-09 08:59:59+00')
-     or public.station_is_open(null,'2030-12-09 05:59:59+00')
-     or public.station_is_open(null,'2030-12-09 09:00:00+00') then
-    raise exception 'fixed operating boundaries'; end if;
+  if not public.station_is_open((select operating_hours from public.stations where id=s),'2030-12-09 06:00:00+00')
+     or not public.station_is_open((select operating_hours from public.stations where id=s),'2030-12-09 08:59:59+00')
+     or public.station_is_open((select operating_hours from public.stations where id=s),'2030-12-09 05:59:59+00')
+     or public.station_is_open((select operating_hours from public.stations where id=s),'2030-12-09 09:00:00+00') then
+    raise exception 'default 14:00-17:00 operating boundaries'; end if;
   r := private.issue_ticket_at(s,decode(repeat('a1',32),'hex'),'closed-before-open-0001',fp,gen_random_uuid(),decode(repeat('b1',32),'hex'),'v1','2030-12-09 05:59:59+00');
   if r->>'code'<>'STATION_CLOSED' then raise exception '13:59:59 accepted: %',r; end if;
   r := private.issue_ticket_at(s,decode(repeat('a2',32),'hex'),'last-open-second-0001',fp,gen_random_uuid(),decode(repeat('b2',32),'hex'),'v1','2030-12-09 08:59:59+00');

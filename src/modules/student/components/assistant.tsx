@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import type { TicketProposal } from "../types";
-import { formatTime } from "../utilities/time";
+import { formatTime, hoursLabel } from "../utilities/time";
 import { Icon } from "./icon";
 import { Freshness } from "./common";
 import styles from "../student.module.css";
@@ -307,7 +307,7 @@ export function StudentAssistant() {
               </span>
               <p>
                 {snapshot?.queue.waitingCount ?? "—"} waiting <span>·</span>{" "}
-                Daily 2:00–5:00 PM
+                Daily {hoursLabel(snapshot?.hours)}
               </p>
             </div>
             <p>

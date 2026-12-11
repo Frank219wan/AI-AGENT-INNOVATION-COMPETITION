@@ -6,12 +6,18 @@ import { Icon } from "./icons";
 import { stationTime } from "./queue-panel";
 
 const { congestion, waitEstimate } = COMPETITION_RULES.agent;
+// Business Rules v1.2: hours come from the snapshot when the server sends them.
+const hoursOf = (snapshot: StaffQueueSnapshot) =>
+  snapshot.hours ?? {
+    open: COMPETITION_RULES.station.openingTime,
+    close: COMPETITION_RULES.station.closingTime,
+  };
 
 function getOperations(snapshot: StaffQueueSnapshot) {
   const count = snapshot.waitingCount;
   const notServing = snapshot.operatingStatus === "closed";
   const close = Date.parse(
-    `${snapshot.operatingDate}T${COMPETITION_RULES.station.closingTime}:00+08:00`,
+    `${snapshot.operatingDate}T${hoursOf(snapshot).close}:00+08:00`,
   );
   const remaining = Math.max(
     0,
@@ -47,9 +53,9 @@ function getOperations(snapshot: StaffQueueSnapshot) {
 }
 
 function startDraft(snapshot: StaffQueueSnapshot, risk: number) {
-  const close = COMPETITION_RULES.station.closingTime;
+  const { open, close } = hoursOf(snapshot);
   if (snapshot.operatingStatus === "closed") {
-    return `The parcel station is closed. Please request a new ticket during the next shift from 14:00 to ${close}.`;
+    return `The parcel station is closed. Please request a new ticket during the next shift from ${open} to ${close}.`;
   }
   return risk > 0
     ? `The parcel station closes at ${close}. Some tickets may expire before service. If yours expires, please request a new ticket during the next shift.`

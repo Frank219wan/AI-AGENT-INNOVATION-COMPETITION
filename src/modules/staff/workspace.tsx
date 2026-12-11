@@ -56,8 +56,21 @@ const titles = {
   complete: "Confirm parcel pickup",
   announcement: "Review announcement",
 };
-const { openingTime, closingTime, timezone } = COMPETITION_RULES.station;
-const shiftHours = `${openingTime}–${closingTime}`;
+const { timezone } = COMPETITION_RULES.station;
+// Business Rules v1.2: a manager sets one daily window. Older servers omit it,
+// so fall back to the competition default.
+function hoursOf(snapshot: StaffQueueSnapshot | null | undefined) {
+  return (
+    snapshot?.hours ?? {
+      open: COMPETITION_RULES.station.openingTime,
+      close: COMPETITION_RULES.station.closingTime,
+    }
+  );
+}
+const shiftText = (snapshot: StaffQueueSnapshot | null | undefined) => {
+  const { open, close } = hoursOf(snapshot);
+  return `${open}–${close}`;
+};
 const shiftDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "long",
   timeZone: timezone,
@@ -252,16 +265,101 @@ function ConfirmDialog({
   );
 }
 
+function HoursSettings({
+  snapshot,
+  busy,
+  onSaveHours,
+}: {
+  snapshot: StaffQueueSnapshot;
+  busy: boolean;
+  onSaveHours: (open: string, close: string, version: number) => void;
+}) {
+  const current = hoursOf(snapshot);
+  const [edit, setEdit] = useState<{
+    open: string;
+    close: string;
+    version: number;
+  } | null>(null);
+  const open = edit?.open ?? current.open;
+  const close = edit?.close ?? current.close;
+  const unfinished = snapshot.waitingCount + (snapshot.current ? 1 : 0);
+  const invalid = !(open < close);
+  const unchanged = open === current.open && close === current.close;
+  const change = (field: "open" | "close", value: string) =>
+    setEdit({
+      open,
+      close,
+      version: edit?.version ?? snapshot.version,
+      [field]: value,
+    });
+  return (
+    <form
+      className="pf-form pf-hours-form"
+      aria-label="Operating hours"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (invalid || unchanged) return;
+        onSaveHours(open, close, edit?.version ?? snapshot.version);
+        setEdit(null);
+      }}
+    >
+      <h3>Operating hours (daily, {timezone})</h3>
+      <div className="pf-hours-row">
+        <label>
+          Opens at
+          <input
+            type="time"
+            step={60}
+            required
+            value={open}
+            onChange={(e) => change("open", e.target.value)}
+          />
+        </label>
+        <label>
+          Closes at
+          <input
+            type="time"
+            step={60}
+            required
+            value={close}
+            onChange={(e) => change("close", e.target.value)}
+          />
+        </label>
+      </div>
+      {invalid ? (
+        <p role="alert">Opening time must be before closing time.</p>
+      ) : unfinished > 0 ? (
+        <p>
+          {unfinished} unfinished ticket{unfinished === 1 ? "" : "s"} today.
+          Complete, skip or let them expire before changing hours.
+        </p>
+      ) : (
+        <p>
+          Applies to every day. Unfinished tickets expire at the closing time.
+        </p>
+      )}
+      <button
+        className="pf-btn pf-primary"
+        disabled={busy || invalid || unchanged || unfinished > 0}
+      >
+        Save operating hours
+      </button>
+    </form>
+  );
+}
+
 function StationSettings({
   snapshot,
   busy,
   editable,
   onSave,
+  onSaveHours,
 }: {
   snapshot: StaffQueueSnapshot;
   busy: boolean;
   editable: boolean;
   onSave: (name: string, version: number) => void;
+  onSaveHours: (open: string, close: string, version: number) => void;
 }) {
   const [edit, setEdit] = useState<{ name: string; version: number } | null>(
     null,
@@ -310,15 +408,24 @@ function StationSettings({
             : "A manager can edit the station name."}
         </p>
       )}
+      {snapshot.role === "manager" ? (
+        <HoursSettings
+          snapshot={snapshot}
+          busy={busy}
+          onSaveHours={onSaveHours}
+        />
+      ) : (
+        <p>A manager can change the operating hours.</p>
+      )}
       <div className="pf-settings-policy">
         <h3>
           <Icon name="lock" size={16} />
-          Fixed station policy
+          Station policy
         </h3>
         <dl>
           <div>
             <dt>Operating hours</dt>
-            <dd>Daily, {shiftHours}</dd>
+            <dd>Daily, {shiftText(snapshot)}</dd>
           </div>
           <div>
             <dt>Time zone</dt>
@@ -334,7 +441,7 @@ function StationSettings({
           </div>
           <div>
             <dt>End-of-day handling</dt>
-            <dd>Unfinished tickets expire at {closingTime}</dd>
+            <dd>Unfinished tickets expire at {hoursOf(snapshot).close}</dd>
           </div>
         </dl>
       </div>
@@ -360,8 +467,8 @@ function ShiftBanner({ snapshot }: { snapshot: StaffQueueSnapshot }) {
           {status === "paused"
             ? snapshot.pauseReason
             : status === "open"
-              ? `Serving until ${closingTime} today`
-              : `Daily pickup hours are ${shiftHours}`}
+              ? `Serving until ${hoursOf(snapshot).close} today`
+              : `Daily pickup hours are ${shiftText(snapshot)}`}
         </p>
       </div>
       <div className="pf-banner-art" aria-hidden="true" />
@@ -532,6 +639,7 @@ function Dashboard({
     ? Date.parse(snapshot.asOf) + (demo ? 0 : Math.max(0, clock - observedAt))
     : 0;
   const date = snapshot?.operatingDate;
+  const { open: openingTime, close: closingTime } = hoursOf(snapshot);
   const openAt = date ? Date.parse(`${date}T${openingTime}:00+08:00`) : 0;
   const closeAt = date ? Date.parse(`${date}T${closingTime}:00+08:00`) : 0;
   const hoursOpen = Boolean(date && now >= openAt && now < closeAt);
@@ -702,7 +810,7 @@ function Dashboard({
             <Icon name="clock" size={16} />
             <div>
               <strong>Station hours</strong>
-              <small>{shiftHours} MYT · Daily</small>
+              <small>{shiftText(snapshot)} MYT · Daily</small>
             </div>
           </div>
           <div className="pf-profile">
@@ -889,6 +997,12 @@ function Dashboard({
                         "Station name saved.",
                       );
                   }}
+                  onSaveHours={(open, close, expectedVersion) =>
+                    void run(
+                      () => client.setHours({ open, close, expectedVersion }),
+                      `Operating hours saved: ${open}–${close} daily.`,
+                    )
+                  }
                 />
               )}
             </>

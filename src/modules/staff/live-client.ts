@@ -2,6 +2,7 @@ import { z } from "zod";
 import { apiErrorSchema } from "@/lib/contracts/common";
 import {
   issuanceStatusSchema,
+  stationHoursResultSchema,
   staffActionResultSchema,
   staffQueueSnapshotSchema,
   type StaffAction,
@@ -17,6 +18,8 @@ const conflictMessages: Record<string, string> = {
   NO_SHOW_TIMER: "Wait 3 minutes from the first call before skipping.",
   TICKET_EXPIRED: "This ticket has expired.",
   NOT_CALLED: "This ticket is no longer being served.",
+  ACTIVE_TICKETS:
+    "Finish or close out all waiting and called tickets before changing hours.",
 };
 
 export function createLiveStaffClient(
@@ -28,6 +31,7 @@ export function createLiveStaffClient(
     schema: z.ZodType<T>,
     body?: object,
     actionKey?: string,
+    method: "POST" | "PUT" = "POST",
   ): Promise<T> {
     const accessToken = await getAccessToken();
     if (!accessToken)
@@ -40,7 +44,7 @@ export function createLiveStaffClient(
     if (actionKey) headers.set("idempotency-key", actionKey);
     const getResponse = () =>
       send(path, {
-        method: body ? "POST" : "GET",
+        method: body ? method : "GET",
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
         headers,
@@ -116,6 +120,15 @@ export function createLiveStaffClient(
     },
     async setIssuance(input) {
       await request("/api/staff/issuance", issuanceStatusSchema, input);
+    },
+    async setHours(input) {
+      await request(
+        "/api/staff/settings/hours",
+        stationHoursResultSchema,
+        input,
+        undefined,
+        "PUT",
+      );
     },
   };
 }
