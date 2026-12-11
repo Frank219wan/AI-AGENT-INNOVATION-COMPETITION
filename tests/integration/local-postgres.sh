@@ -150,6 +150,9 @@ echo "PASS realtime version mirror: synced on writes, anon read-only, no private
 docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
   < tests/integration/sql/approval_assertions.sql >/dev/null
 echo "PASS Agent write approvals: actor/text binding, 120 s expiry, single use, atomic consume"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/hours_assertions.sql >/dev/null
+echo "PASS configurable hours: manager-only, validation, no change under active tickets, expiry at configured close"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc   'grant select on public.tickets to anon; set role anon; select count(*) from public.tickets' |
   tail -1 | grep -qx '0'
@@ -194,6 +197,8 @@ for denied in \
   "set role anon; select public.staff_queue_action('00000000-0000-4000-8000-0000000000a2','call_next',null,null,'anon-staff-call-0001')" \
   "set role authenticated; select public.staff_queue_snapshot('00000000-0000-4000-8000-0000000000a2')" \
   "set role authenticated; select public.staff_set_issuance('00000000-0000-4000-8000-0000000000a2',true,'x',null)" \
+  "set role authenticated; select public.staff_set_hours('00000000-0000-4000-8000-0000000000a2','09:00','21:00',null)" \
+  "set role service_role; select private.staff_set_hours_at('00000000-0000-4000-8000-0000000000a2','09:00','21:00',null,clock_timestamp())" \
   "set role anon; select public.create_issue_approval_hex('00000000-0000-4000-8000-000000000001',repeat('01',32))" \
   "set role authenticated; select public.publish_announcement('00000000-0000-4000-8000-0000000000a2',gen_random_uuid(),'x',null,true)" \
   "set role anon; select * from public.agent_approvals" \

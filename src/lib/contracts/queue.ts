@@ -76,6 +76,15 @@ export const staffQueueSnapshotSchema = z.object({
   updatedAt: z.iso.datetime(),
   asOf: z.iso.datetime(),
   role: z.enum(["staff", "manager"]),
+  // Today's {open, close} window (Business Rules v1.2, manager-configurable).
+  // Optional so older servers and the local demo still parse.
+  hours: z
+    .strictObject({
+      open: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      close: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    })
+    .nullable()
+    .optional(),
   current: staffTicketViewSchema.nullable(),
   waitingCount: z.number().int().nonnegative(),
   // FIFO order, at most 200 entries; waitingCount is the full count.
@@ -137,7 +146,31 @@ export const stationSettingsSchema = z.object({
   noShowTimeoutSeconds: z.literal(COMPETITION_RULES.queue.noShowTimeoutSeconds),
   dailyPrefix: z.literal(COMPETITION_RULES.station.dailyPrefix),
 });
-// Operating hours are fixed by Business Rules v1.1; Managers may change the name only.
+// Business Rules v1.2: a Manager sets one daily window (same on all seven days)
+// through PUT /api/staff/settings/hours. Declarative: the same window is a no-op.
+// Refused with CONFLICT/ACTIVE_TICKETS while waiting or called tickets exist.
+export const stationHoursRequestSchema = z
+  .strictObject({
+    open: hourIntervalSchema.shape.open,
+    close: hourIntervalSchema.shape.close,
+    expectedVersion: z.number().int().nonnegative().optional(),
+  })
+  .refine((value) => value.open < value.close, {
+    message: "Opening time must be before closing time",
+    path: ["close"],
+  });
+export const stationHoursResultSchema = z.object({
+  stationId: stationIdSchema,
+  name: z.string(),
+  timezone: z.literal(COMPETITION_RULES.station.timezone),
+  operatingHours: operatingHoursSchema,
+  operatingStatus: z.enum(["open", "closed", "paused"]),
+  pauseReason: z.string().nullable(),
+  version: z.number().int().nonnegative(),
+  updatedAt: z.iso.datetime(),
+  changed: z.boolean(),
+});
+// Managers may change the name here; hours use stationHoursRequestSchema.
 export const stationSettingsPatchSchema = z.strictObject({
   name: z.string().min(1).max(120).optional(),
   expectedVersion: z.number().int().nonnegative(),
@@ -150,3 +183,5 @@ export type StaffTicketView = z.infer<typeof staffTicketViewSchema>;
 export type StaffQueueSnapshot = z.infer<typeof staffQueueSnapshotSchema>;
 export type StaffActionResult = z.infer<typeof staffActionResultSchema>;
 export type IssuanceStatus = z.infer<typeof issuanceStatusSchema>;
+export type StationHoursRequest = z.infer<typeof stationHoursRequestSchema>;
+export type StationHoursResult = z.infer<typeof stationHoursResultSchema>;

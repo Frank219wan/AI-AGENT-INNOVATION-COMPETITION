@@ -102,8 +102,6 @@ export async function consultPersonalAgent(input: {
     }, {});
   const localMinutes = Number(local.hour) * 60 + Number(local.minute);
   const localSeconds = localMinutes * 60 + Number(local.second);
-  const openMinutes = 14 * 60;
-  const closeMinutes = 17 * 60;
   const queueFresh =
     nowMs >= Date.parse(fetchedAt) && nowMs - Date.parse(fetchedAt) <= 30_000;
   const estimateFresh =
@@ -115,10 +113,15 @@ export async function consultPersonalAgent(input: {
   })
     .format(input.now)
     .toLowerCase() as keyof typeof hours;
-  const fixedHours =
-    hours[weekday].length === 1 &&
-    hours[weekday][0].open === COMPETITION_RULES.station.openingTime &&
-    hours[weekday][0].close === COMPETITION_RULES.station.closingTime;
+  // Business Rules v1.2: one manager-configured window per day.
+  const window = hours[weekday].length === 1 ? hours[weekday][0] : null;
+  const fixedHours = window !== null && window.open < window.close;
+  const toMinutes = (hhmm: string) =>
+    Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const openLabel = window?.open ?? COMPETITION_RULES.station.openingTime;
+  const closeLabel = window?.close ?? COMPETITION_RULES.station.closingTime;
+  const openMinutes = toMinutes(openLabel);
+  const closeMinutes = toMinutes(closeLabel);
   const isOpen =
     queue.operatingStatus === "open" &&
     fixedHours &&
@@ -155,7 +158,7 @@ export async function consultPersonalAgent(input: {
   const warnings: string[] = [];
   if (!fixedHours)
     warnings.push(
-      "Station hours conflict with the fixed 14:00–17:00 policy; refresh before confirming.",
+      "Station hours are missing or invalid; refresh before confirming.",
     );
   const correctOperatingDay =
     queue.stationId === input.stationId &&
@@ -166,7 +169,7 @@ export async function consultPersonalAgent(input: {
     );
   if (!isOpen)
     warnings.push(
-      "Station is closed or paused; tickets are available only 14:00–17:00 Kuala Lumpur time.",
+      `Station is closed or paused; tickets are available only ${openLabel}–${closeLabel} Kuala Lumpur time.`,
     );
   if (!queueFresh || !estimateFresh)
     warnings.push(
@@ -174,7 +177,7 @@ export async function consultPersonalAgent(input: {
     );
   if (!canFinishBeforeClose && isOpen)
     warnings.push(
-      "Service before 17:00 is unlikely; unfinished tickets expire at closing and do not carry over.",
+      `Service before ${closeLabel} is unlikely; unfinished tickets expire at closing and do not carry over.`,
     );
   if (callAt && !suggestedWindow)
     warnings.push(

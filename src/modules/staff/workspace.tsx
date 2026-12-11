@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -13,6 +14,7 @@ import { createLiveStaffClient } from "./live-client";
 import { getStaffAuth } from "./staff-auth";
 import type { Announcement } from "@/lib/contracts/approvals";
 import type { StaffAction, StaffQueueSnapshot } from "@/lib/contracts/queue";
+import { getStaffOperationsReport } from "@/modules/operations-agent/staff-report";
 import { StaffClientError, type StaffClient, type StaffRole } from "./client";
 import { createMockStaffClient } from "./mock-client";
 import { Icon } from "./icons";
@@ -30,7 +32,14 @@ type View = "overview" | "queue" | "operations" | "settings";
 type Confirmation =
   | { type: "pause"; version: number }
   | { type: "complete"; action: StaffAction; ticket: string }
-  | { type: "announcement"; text: string; stationId: string; version: number };
+  | {
+      type: "announcement";
+      text: string;
+      stationId: string;
+      stationName: string;
+      operatingDate: string;
+      version: number;
+    };
 const views = [
   {
     id: "overview",
@@ -58,8 +67,21 @@ const titles = {
   complete: "Confirm parcel pickup",
   announcement: "Review announcement",
 };
-const { openingTime, closingTime, timezone } = COMPETITION_RULES.station;
-const shiftHours = `${openingTime}–${closingTime}`;
+const { timezone } = COMPETITION_RULES.station;
+// Business Rules v1.2: a manager sets one daily window. Older servers omit it,
+// so fall back to the competition default.
+function hoursOf(snapshot: StaffQueueSnapshot | null | undefined) {
+  return (
+    snapshot?.hours ?? {
+      open: COMPETITION_RULES.station.openingTime,
+      close: COMPETITION_RULES.station.closingTime,
+    }
+  );
+}
+const shiftText = (snapshot: StaffQueueSnapshot | null | undefined) => {
+  const { open, close } = hoursOf(snapshot);
+  return `${open}–${close}`;
+};
 const shiftDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "long",
   timeZone: timezone,
@@ -240,7 +262,15 @@ function ConfirmDialog({
         )}
         {confirmation.type === "announcement" && (
           <>
-            <p>Confirm this exact text for publication to the demo station.</p>
+            <p>
+              {confirmation.stationName === "the demo station"
+                ? t(
+                    "Confirm this exact text for publication to the demo station.",
+                  )
+                : t("Confirm this exact text for publication to {station}.", {
+                    station: confirmation.stationName,
+                  })}
+            </p>
             <blockquote>{confirmation.text}</blockquote>
           </>
         )}
@@ -266,16 +296,108 @@ function ConfirmDialog({
   );
 }
 
+function HoursSettings({
+  snapshot,
+  busy,
+  onSaveHours,
+}: {
+  snapshot: StaffQueueSnapshot;
+  busy: boolean;
+  onSaveHours: (open: string, close: string, version: number) => void;
+}) {
+  const current = hoursOf(snapshot);
+  const [edit, setEdit] = useState<{
+    open: string;
+    close: string;
+    version: number;
+  } | null>(null);
+  const open = edit?.open ?? current.open;
+  const close = edit?.close ?? current.close;
+  const unfinished = snapshot.waitingCount + (snapshot.current ? 1 : 0);
+  const invalid = !(open < close);
+  const unchanged = open === current.open && close === current.close;
+  const { t } = useI18n();
+  const change = (field: "open" | "close", value: string) =>
+    setEdit({
+      open,
+      close,
+      version: edit?.version ?? snapshot.version,
+      [field]: value,
+    });
+  return (
+    <form
+      className="pf-form pf-hours-form"
+      aria-label={t("Operating hours")}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (invalid || unchanged) return;
+        onSaveHours(open, close, edit?.version ?? snapshot.version);
+        setEdit(null);
+      }}
+    >
+      <h3>{t("Operating hours (daily, {timezone})", { timezone })}</h3>
+      <div className="pf-hours-row">
+        <label>
+          {t("Opens at")}
+          <input
+            type="time"
+            step={60}
+            required
+            value={open}
+            onChange={(e) => change("open", e.target.value)}
+          />
+        </label>
+        <label>
+          {t("Closes at")}
+          <input
+            type="time"
+            step={60}
+            required
+            value={close}
+            onChange={(e) => change("close", e.target.value)}
+          />
+        </label>
+      </div>
+      {invalid ? (
+        <p role="alert">{t("Opening time must be before closing time.")}</p>
+      ) : unfinished > 0 ? (
+        <p>
+          {unfinished === 1
+            ? t("1 unfinished ticket today.")
+            : t("{count} unfinished tickets today.", {
+                count: unfinished,
+              })}{" "}
+          {t("Complete, skip or let them expire before changing hours.")}
+        </p>
+      ) : (
+        <p>
+          {t(
+            "Applies to every day. Unfinished tickets expire at the closing time.",
+          )}
+        </p>
+      )}
+      <button
+        className="pf-btn pf-primary"
+        disabled={busy || invalid || unchanged || unfinished > 0}
+      >
+        {t("Save operating hours")}
+      </button>
+    </form>
+  );
+}
+
 function StationSettings({
   snapshot,
   busy,
   editable,
   onSave,
+  onSaveHours,
 }: {
   snapshot: StaffQueueSnapshot;
   busy: boolean;
   editable: boolean;
   onSave: (name: string, version: number) => void;
+  onSaveHours: (open: string, close: string, version: number) => void;
 }) {
   const [edit, setEdit] = useState<{ name: string; version: number } | null>(
     null,
@@ -325,15 +447,24 @@ function StationSettings({
             : t("A manager can edit the station name.")}
         </p>
       )}
+      {snapshot.role === "manager" ? (
+        <HoursSettings
+          snapshot={snapshot}
+          busy={busy}
+          onSaveHours={onSaveHours}
+        />
+      ) : (
+        <p>{t("A manager can change the operating hours.")}</p>
+      )}
       <div className="pf-settings-policy">
         <h3>
           <Icon name="lock" size={16} />
-          {t("Fixed station policy")}
+          {t("Station policy")}
         </h3>
         <dl>
           <div>
             <dt>{t("Operating hours")}</dt>
-            <dd>{t("Daily, {hours}", { hours: shiftHours })}</dd>
+            <dd>{t("Daily, {hours}", { hours: shiftText(snapshot) })}</dd>
           </div>
           <div>
             <dt>{t("Time zone")}</dt>
@@ -354,7 +485,9 @@ function StationSettings({
           <div>
             <dt>{t("End-of-day handling")}</dt>
             <dd>
-              {t("Unfinished tickets expire at {time}", { time: closingTime })}
+              {t("Unfinished tickets expire at {time}", {
+                time: hoursOf(snapshot).close,
+              })}
             </dd>
           </div>
         </dl>
@@ -382,8 +515,12 @@ function ShiftBanner({ snapshot }: { snapshot: StaffQueueSnapshot }) {
           {status === "paused"
             ? snapshot.pauseReason
             : status === "open"
-              ? t("Serving until {time} today", { time: closingTime })
-              : t("Daily pickup hours are {hours}", { hours: shiftHours })}
+              ? t("Serving until {time} today", {
+                  time: hoursOf(snapshot).close,
+                })
+              : t("Daily pickup hours are {hours}", {
+                  hours: shiftText(snapshot),
+                })}
         </p>
       </div>
       <div className="pf-banner-art" aria-hidden="true" />
@@ -561,6 +698,7 @@ function Dashboard({
     ? Date.parse(snapshot.asOf) + (demo ? 0 : Math.max(0, clock - observedAt))
     : 0;
   const date = snapshot?.operatingDate;
+  const { open: openingTime, close: closingTime } = hoursOf(snapshot);
   const openAt = date ? Date.parse(`${date}T${openingTime}:00+08:00`) : 0;
   const closeAt = date ? Date.parse(`${date}T${closingTime}:00+08:00`) : 0;
   const hoursOpen = Boolean(date && now >= openAt && now < closeAt);
@@ -591,10 +729,22 @@ function Dashboard({
 
   // The backend still owns expiration and counts. Effective hours immediately
   // gate controls while the closing read is in progress or issuance was paused.
-  const displaySnapshot =
-    snapshot && !hoursOpen && snapshot.operatingStatus !== "closed"
-      ? { ...snapshot, operatingStatus: "closed" as const }
-      : snapshot;
+  const displaySnapshot = useMemo(
+    () =>
+      snapshot && !hoursOpen && snapshot.operatingStatus !== "closed"
+        ? { ...snapshot, operatingStatus: "closed" as const }
+        : snapshot,
+    [snapshot, hoursOpen],
+  );
+  const operations = useMemo(
+    () =>
+      displaySnapshot
+        ? getStaffOperationsReport(displaySnapshot, {
+            source: demo ? "synthetic" : "staff_metrics",
+          })
+        : null,
+    [demo, displaySnapshot],
+  );
   const writesBlocked = pending || Boolean(readError);
 
   async function run(operation: () => Promise<void>, success: string) {
@@ -688,17 +838,39 @@ function Dashboard({
         () => client.act(confirmation.action),
         `${confirmation.ticket} completed.`,
       );
-    } else if (client.kind === "demo") {
-      void run(async () => {
-        const { text, stationId, version } = confirmation;
-        const handle = await client.approve({ text, stationId });
-        const announcement = await client.publish({
-          text,
-          approvalId: handle.approvalId,
-          expectedVersion: version,
+    } else {
+      const { text, stationId, operatingDate, version } = confirmation;
+      if (
+        snapshot?.stationId !== stationId ||
+        snapshot.operatingDate !== operatingDate
+      ) {
+        setNotice({
+          text: "The station or shift changed. Review the draft again before publishing.",
+          error: true,
         });
-        setPublished((items) => [announcement, ...items]);
-      }, "Announcement published to the demo station.");
+        return;
+      }
+      if (snapshot.version !== version) {
+        setNotice({
+          text: "The queue changed since you reviewed this announcement. Review the draft and confirm again.",
+          error: true,
+        });
+        return;
+      }
+      void run(
+        async () => {
+          const handle = await client.approve({ text, stationId });
+          const announcement = await client.publish({
+            text,
+            approvalId: handle.approvalId,
+            expectedVersion: version,
+          });
+          setPublished((items) => [announcement, ...items]);
+        },
+        demo
+          ? "Announcement published to the demo station."
+          : "Announcement published to the station.",
+      );
     }
   }
 
@@ -712,26 +884,26 @@ function Dashboard({
       <aside className="pf-sidebar">
         <Brand />
         <nav aria-label="Staff navigation">
-          {views
-            .filter(({ id }) => demo || id !== "operations")
-            .map(({ id, label, icon }) => (
-              <button
-                key={id}
-                aria-current={id === view ? "page" : undefined}
-                onClick={() => changeView(id)}
-                title={label}
-              >
-                <Icon name={icon} size={19} />
-                <span>{label}</span>
-              </button>
-            ))}
+          {views.map(({ id, label, icon }) => (
+            <button
+              key={id}
+              aria-current={id === view ? "page" : undefined}
+              onClick={() => changeView(id)}
+              title={label}
+            >
+              <Icon name={icon} size={19} />
+              <span>{label}</span>
+            </button>
+          ))}
         </nav>
         <div className="pf-sidebar-bottom">
           <div className="pf-side-hours">
             <Icon name="clock" size={16} />
             <div>
               <strong>{t("Station hours")}</strong>
-              <small>{t("{hours} MYT · Daily", { hours: shiftHours })}</small>
+              <small>
+                {t("{hours} MYT · Daily", { hours: shiftText(snapshot) })}
+              </small>
             </div>
           </div>
           <div className="pf-profile">
@@ -885,25 +1057,32 @@ function Dashboard({
                       busy={writesBlocked || !hoursOpen}
                       onAction={ticketAction}
                     />
-                    {demo && (
+                    {operations && (
                       <OperationsPreview
-                        snapshot={displaySnapshot}
+                        operations={operations}
+                        demo={demo}
                         onOpen={() => changeView("operations")}
                       />
                     )}
                   </div>
                 </div>
               )}
-              {view === "operations" && demo && (
+              {view === "operations" && operations && (
                 <OperationsPanel
-                  snapshot={displaySnapshot}
-                  busy={pending}
+                  key={`${displaySnapshot.stationId}:${displaySnapshot.operatingDate}`}
+                  operations={operations}
+                  demo={demo}
+                  busy={writesBlocked}
                   published={published}
                   onReview={(text) =>
                     setConfirmation({
                       type: "announcement",
                       text,
                       stationId: displaySnapshot.stationId,
+                      stationName: demo
+                        ? "the demo station"
+                        : displaySnapshot.stationName,
+                      operatingDate: displaySnapshot.operatingDate,
                       version: displaySnapshot.version,
                     })
                   }
@@ -921,6 +1100,12 @@ function Dashboard({
                         "Station name saved.",
                       );
                   }}
+                  onSaveHours={(open, close, expectedVersion) =>
+                    void run(
+                      () => client.setHours({ open, close, expectedVersion }),
+                      `Operating hours saved: ${open}–${close} daily.`,
+                    )
+                  }
                 />
               )}
             </>

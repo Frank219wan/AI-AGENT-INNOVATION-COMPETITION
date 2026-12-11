@@ -5,11 +5,17 @@ import type { StudentSync } from "./services/realtime";
 // Presentation aliases now consume the approved main contracts directly.
 export type StudentTicketStatus = TicketStatus;
 export type StudentTicket = TicketView;
+export interface StationHours {
+  timezone: "Asia/Kuala_Lumpur";
+  opens: string;
+  closes: string;
+}
 export interface StudentSnapshot {
   queue: QueueSummary;
   ticket: StudentTicket | null;
   activeTicket: StudentTicket | null;
-  hours: { timezone: "Asia/Kuala_Lumpur"; opens: "14:00"; closes: "17:00" };
+  // Business Rules v1.2: one daily window set by a station manager ("HH:MM").
+  hours: StationHours;
   estimate: {
     minutes: number;
     sampleSize: number;

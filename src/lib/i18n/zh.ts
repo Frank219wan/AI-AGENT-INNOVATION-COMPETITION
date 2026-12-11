@@ -420,6 +420,74 @@ const ui: Record<string, string> = {
   "Call next": "叫下一位",
   "Skip unlocks 3 minutes after the first call.": "首次叫号 3 分钟后才能过号。",
   "Skip if the customer has not arrived.": "如果学生未到场，可以过号。",
+
+  // Configurable operating hours
+  "Daily {hours}": "每天 {hours}",
+  "Ticketing opens daily at {time}. No overnight queue.":
+    "每天 {time} 开始取号，不设隔夜排队。",
+  "{time} · Kuala Lumpur time": "{time} · 吉隆坡时间",
+  "This ticket expired at closing. It cannot be used on another day. Return during the next opening period for a new ticket.":
+    "此号码已在关门时失效，不能在其他日期使用。请在下一个开放时段重新取号。",
+  "Daily pickup: {hours}, Kuala Lumpur time. Unfinished tickets expire at {closes}. There’s no overnight queue.":
+    "每日取件时间：{hours}（吉隆坡时间）。未完成的号码在 {closes} 失效，不设隔夜排队。",
+  "Station policy": "站点规则",
+  "Operating hours (daily, {timezone})": "营业时间（每天，{timezone}）",
+  "Opens at": "开门时间",
+  "Opening time must be before closing time.": "开门时间必须早于关门时间。",
+  "1 unfinished ticket today.": "今天还有 1 个未完成的号码。",
+  "{count} unfinished tickets today.": "今天还有 {count} 个未完成的号码。",
+  "Complete, skip or let them expire before changing hours.":
+    "请先完成、过号或等它们失效，再修改营业时间。",
+  "Applies to every day. Unfinished tickets expire at the closing time.":
+    "对每天生效。未完成的号码在关门时失效。",
+  "Save operating hours": "保存营业时间",
+  "A manager can change the operating hours.": "经理可以修改营业时间。",
+
+  // Operations Agent
+  Low: "低",
+  Normal: "正常",
+  High: "高",
+  Critical: "严重",
+  "<1 min": "不到 1 分钟",
+  "{minutes} min": "{minutes} 分钟",
+  "1 valid completion": "1 次有效完成记录",
+  "{count} valid completions": "{count} 次有效完成记录",
+  "Median service pace is {pace} per pickup from {samples}.":
+    "根据 {samples}，每次取件的中位服务时长为 {pace}。",
+  "Assumes {pace} per pickup ({samples}).":
+    "按每次取件 {pace} 估算（{samples}）。",
+  "Analysis unavailable": "暂无分析",
+  "{level} congestion": "拥堵程度：{level}",
+  Demo: "演示",
+  "Live queue": "实时队列",
+  "View operations": "查看运营分析",
+  "Announcement draft": "公告草稿",
+  "Review the exact text before publishing it to the station.":
+    "发布到站点前，请核对公告原文。",
+  "Announcement text": "公告内容",
+  "Use suggested copy": "使用建议文案",
+  "Published this session": "本次会话已发布",
+  "No demo announcements published yet.": "还没有发布演示公告。",
+  "No announcements published in this session.": "本次会话还没有发布公告。",
+  "Shift analysis": "本班分析",
+  Congestion: "拥堵程度",
+  "Time until closing": "距关门",
+  "Estimated pickup slots for waiting tickets": "预计可服务的等待号码数",
+  "At risk of expiring": "可能失效",
+  "Includes the current call": "含当前叫号",
+  "Completed this shift": "本班已完成",
+  "Skipped this shift": "本班已过号",
+  "Cancelled this shift": "本班已取消",
+  "Expired this shift": "本班已失效",
+  "Skip rate over {minutes} min": "{minutes} 分钟内过号率",
+  "Live history includes up to 20 recent completed, skipped, cancelled, or expired tickets.":
+    "实时历史最多包含最近 20 个已完成、已过号、已取消或已失效的号码。",
+  "The skip rate is unavailable because the window is incomplete.":
+    "统计窗口不完整，暂无法计算过号率。",
+  "Confirm this exact text for publication to the demo station.":
+    "请确认将以下原文发布到演示站点。",
+  "Confirm this exact text for publication to {station}.":
+    "请确认将以下原文发布到 {station}。",
 };
 
 // Messages produced in English by services and shown to users at runtime.
@@ -432,6 +500,33 @@ const runtime: Record<string, string> = {
   "Station name saved.": "站点名称已保存。",
   "Announcement published to the demo station.": "公告已发布到演示站点。",
   "Announcement published to the station.": "公告已发布到站点。",
+  "The station or shift changed. Review the draft again before publishing.":
+    "站点或班次已变化，请重新核对草稿后再发布。",
+  "The queue changed since you reviewed this announcement. Review the draft and confirm again.":
+    "你审核公告后队列已变化，请重新核对草稿并确认。",
+  "The approval did not match the reviewed text. Review and confirm again.":
+    "批准内容与审核的文本不一致，请重新审核并确认。",
+  "The returned announcement did not match the reviewed text.":
+    "返回的公告与审核的文本不一致。",
+  "A manager must change the operating hours.": "营业时间需由经理修改。",
+  "Finish or close out all waiting and called tickets before changing hours.":
+    "请先处理完所有等待中和已叫号的号码，再修改营业时间。",
+  "Ticketing is closed. Return during the station's opening hours (Kuala Lumpur time).":
+    "当前不在取号时间，请在站点营业时间（吉隆坡时间）内再来。",
+
+  // Operations Agent recommendations and estimates
+  "Refresh the queue for the current operating day.":
+    "请刷新当前营业日的队列。",
+  "Review the backend’s recorded expiry counts for this operating day.":
+    "请查看后台记录的本营业日失效数量。",
+  "Review the closing forecast and prepare a notice for customers who may not be served today.":
+    "请查看关门预测，并为今天可能无法服务的学生准备一条通知。",
+  "Consider pausing new ticket issuance if the existing queue cannot clear before closing.":
+    "如果现有队列在关门前无法清空，建议暂停发放新号码。",
+  "Review the queue and consider posting a delay notice so customers can plan their arrival.":
+    "请查看队列，并考虑发布延误通知，方便学生安排到达时间。",
+  "The queue snapshot is from another operating day. Refresh it for a current estimate.":
+    "队列快照来自其他营业日，请刷新以获取当前估算。",
 
   // Student live API (codes)
   "Your ticket or queue changed. Refresh and review before trying again.":
@@ -629,6 +724,14 @@ export const zhPatterns: Pattern[] = [
     (m, tr) => `${tr(m[1])}请在 ${m[2]} 秒后重试。`,
   ],
   [/^(\S+) called again\.$/, (m) => `已再次叫号 ${m[1]}。`],
+  [
+    /^Operating hours saved: (\S+) daily\.$/,
+    (m) => `营业时间已保存：每天 ${m[1]}。`,
+  ],
+  [
+    /^The station is closed\. Daily operating hours are (\S+)\.$/,
+    (m) => `站点已关闭。每日营业时间为 ${m[1]}。`,
+  ],
   [/^(\S+) skipped\.$/, (m) => `${m[1]} 已过号。`],
   [/^(\S+) completed\.$/, (m) => `${m[1]} 已完成取件。`],
 ];

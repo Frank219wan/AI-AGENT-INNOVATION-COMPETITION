@@ -48,6 +48,7 @@ export const COMPETITION_RULES = {
     dailyPrefix: "A",
     minimumNumberDigits: 3,
     noCrossDayCarryover: true,
+    // Defaults only: a Manager sets the live daily window (Business Rules v1.2).
     openingTime: "14:00",
     closingTime: "17:00",
     expireUnfinishedAtClosing: true,

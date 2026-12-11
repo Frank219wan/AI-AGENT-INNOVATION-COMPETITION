@@ -68,7 +68,7 @@ const messages: Record<string, string> = {
   NOT_FOUND:
     "The requested ticket was not found. Check browser recovery or your private link.",
   STATION_CLOSED:
-    "Ticketing is closed. Return during 2:00 PM–5:00 PM Kuala Lumpur time.",
+    "Ticketing is closed. Return during the station's opening hours (Kuala Lumpur time).",
   ISSUANCE_PAUSED:
     "New tickets are paused. Please review the latest station status.",
   UNAUTHENTICATED:
@@ -225,11 +225,13 @@ export class LiveStudentApi implements StudentApi {
     let queue = initialQueue;
     if (
       queue.stationId !== hours.stationId ||
+      // Business Rules v1.2: one window, identical on every day.
       Object.values(hours.operatingHours).some(
         (day) =>
           day.length !== 1 ||
-          day[0].open !== "14:00" ||
-          day[0].close !== "17:00",
+          day[0].open !== hours.operatingHours.monday[0]?.open ||
+          day[0].close !== hours.operatingHours.monday[0]?.close ||
+          !(day[0].open < day[0].close),
       )
     )
       throw new StudentError(
@@ -269,7 +271,11 @@ export class LiveStudentApi implements StudentApi {
       queue,
       ticket,
       activeTicket: active,
-      hours: { timezone: hours.timezone, opens: "14:00", closes: "17:00" },
+      hours: {
+        timezone: hours.timezone,
+        opens: hours.operatingHours.monday[0].open,
+        closes: hours.operatingHours.monday[0].close,
+      },
       estimate: this.estimate(queue, active),
       asOf: new Date(this.now()).toISOString(),
       persistenceAvailable: true,

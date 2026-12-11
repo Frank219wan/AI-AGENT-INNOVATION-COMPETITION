@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { msg } from "@/lib/i18n/translate";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import type { StudentTicketStatus } from "../types";
+import { formatClock, hoursLabel } from "../utilities/time";
 import { Icon } from "./icon";
 import { EstimateNote, Freshness, LoadingState } from "./common";
 import styles from "../student.module.css";
@@ -43,7 +44,7 @@ const descriptions: Record<
   expired: {
     title: msg("A fresh start next time."),
     detail: msg(
-      "This ticket expired at closing. It cannot be used on another day. Return during the next 2:00 PM–5:00 PM opening period for a new ticket.",
+      "This ticket expired at closing. It cannot be used on another day. Return during the next opening period for a new ticket.",
     ),
   },
 };
@@ -215,7 +216,11 @@ export function StudentTicketPage() {
               <strong>{t("A quick heads-up")}</strong>
               <p>
                 {t(
-                  "Daily pickup: 2:00 PM–5:00 PM, Kuala Lumpur time. Unfinished tickets expire at 5:00 PM. There’s no overnight queue.",
+                  "Daily pickup: {hours}, Kuala Lumpur time. Unfinished tickets expire at {closes}. There’s no overnight queue.",
+                  {
+                    hours: hoursLabel(snapshot.hours),
+                    closes: formatClock(snapshot.hours.closes),
+                  },
                 )}
               </p>
             </div>

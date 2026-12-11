@@ -77,6 +77,10 @@ describe("i18n dictionary", () => {
       ...collect(String.raw`^\s+[A-Z_]+:\s*` + literal + ",", (path) =>
         /live-(api|client)\.ts$/.test(path),
       ),
+      ...collect(String.raw`staffRecommendations\.push\(\s*` + literal),
+      ...collect(String.raw`\btext:\s*` + literal, (path) =>
+        path.endsWith("staff/workspace.tsx"),
+      ),
     ];
     expect(messages.length).toBeGreaterThan(40);
     const missing = messages.filter(
@@ -112,6 +116,9 @@ describe("translate", () => {
       ),
     ).toBe("请求过于频繁，请稍候再重试同一请求。请在 12 秒后重试。");
     expect(translateMessage("zh", "A007 skipped.")).toBe("A007 已过号。");
+    expect(
+      translateMessage("zh", "Operating hours saved: 13:00–18:00 daily."),
+    ).toBe("营业时间已保存：每天 13:00–18:00。");
     expect(translateMessage("en", "A007 skipped.")).toBe("A007 skipped.");
   });
 });

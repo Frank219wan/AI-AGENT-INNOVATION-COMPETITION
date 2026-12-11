@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { msg } from "@/lib/i18n/translate";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import type { TicketProposal } from "../types";
-import { formatTime } from "../utilities/time";
+import { formatTime, hoursLabel } from "../utilities/time";
 import { Icon } from "./icon";
 import { Freshness } from "./common";
 import styles from "../student.module.css";
@@ -340,7 +340,8 @@ export function StudentAssistant() {
                 {t("{count} waiting", {
                   count: snapshot?.queue.waitingCount ?? "—",
                 })}{" "}
-                <span>·</span> {t("Daily 2:00–5:00 PM")}
+                <span>·</span>{" "}
+                {t("Daily {hours}", { hours: hoursLabel(snapshot?.hours) })}
               </p>
             </div>
             <p>

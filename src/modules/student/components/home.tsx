@@ -9,6 +9,7 @@ import { Icon } from "./icon";
 import { EstimateNote, Freshness, LoadingState } from "./common";
 import { IssueConfirmation } from "./issue-confirmation";
 import { StudentError } from "../types";
+import { formatClock, hoursLabel } from "../utilities/time";
 import styles from "../student.module.css";
 
 export function StudentHome() {
@@ -123,7 +124,8 @@ export function StudentHome() {
             </span>
           </div>
           <p className={styles.hours}>
-            <Icon name="clock" size={15} /> {t("Daily, 2:00 PM – 5:00 PM")}{" "}
+            <Icon name="clock" size={15} />{" "}
+            {t("Daily, {hours}", { hours: hoursLabel(snapshot.hours) })}{" "}
             <span>{t("· Kuala Lumpur time")}</span>
           </p>
           <div className={styles.queueStage}>
@@ -195,7 +197,9 @@ export function StudentHome() {
           )}
           <p className={styles.buttonHint}>
             {closed
-              ? t("Ticketing opens daily at 2:00 PM. No overnight queue.")
+              ? t("Ticketing opens daily at {time}. No overnight queue.", {
+                  time: formatClock(snapshot.hours.opens),
+                })
               : paused
                 ? queue.pauseReason
                 : snapshot.persistenceAvailable

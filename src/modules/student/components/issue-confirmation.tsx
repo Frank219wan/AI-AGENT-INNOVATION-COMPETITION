@@ -3,6 +3,7 @@
 import type { RefObject } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { StudentSnapshot } from "../types";
+import { formatClock } from "../utilities/time";
 import { Icon } from "./icon";
 import styles from "../student.module.css";
 
@@ -113,7 +114,12 @@ export function IssueConfirmation({
       <p className={styles.issueClosing} id="issue-confirm-warning">
         <Icon name="clock" size={20} />
         <span>
-          {t("Closes at")} <strong>{t("5:00 PM · Kuala Lumpur time")}</strong>
+          {t("Closes at")}{" "}
+          <strong>
+            {t("{time} · Kuala Lumpur time", {
+              time: formatClock(snapshot.hours.closes),
+            })}
+          </strong>
           {t(
             ". Unfinished waiting or called tickets expire at closing and do not carry over to another day. Estimates exclude travel and your own service time.",
           )}
