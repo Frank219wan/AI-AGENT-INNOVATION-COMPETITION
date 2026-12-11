@@ -21,15 +21,17 @@ type ServiceFailure = {
   status: number;
   message: string;
   retryAfter?: number;
-  reason?: ConflictReason;
+  reason?: FailureReason;
 };
-// Non-secret reasons the owning browser needs to choose its next step.
-const CONFLICT_REASONS = [
-  "ACTIVE_TICKET",
-  "NOT_WAITING",
-  "STALE_VERSION",
-] as const;
-type ConflictReason = (typeof CONFLICT_REASONS)[number];
+// Non-secret reasons the owning browser needs to choose its next step,
+// forwarded only for the error code that can carry them.
+const FAILURE_REASONS = {
+  CONFLICT: ["ACTIVE_TICKET", "NOT_WAITING", "STALE_VERSION"],
+  // API_CONTRACT: a consumed approval reused by a different request.
+  APPROVAL_EXPIRED: ["APPROVAL_USED"],
+} as const;
+type FailureReason =
+  (typeof FAILURE_REASONS)[keyof typeof FAILURE_REASONS][number];
 type IssueSuccess = {
   ok: true;
   ticket: TicketView;
@@ -90,14 +92,15 @@ function failure(code: string, raw: unknown): ServiceFailure {
     raw.retryAfter > 0
       ? raw.retryAfter
       : undefined;
+  const allowed: readonly FailureReason[] =
+    code === "CONFLICT" || code === "APPROVAL_EXPIRED"
+      ? FAILURE_REASONS[code]
+      : [];
   const rawReason =
-    code === "CONFLICT" &&
-    typeof raw === "object" &&
-    raw !== null &&
-    "reason" in raw
+    typeof raw === "object" && raw !== null && "reason" in raw
       ? raw.reason
       : undefined;
-  const reason = CONFLICT_REASONS.find((known) => known === rawReason);
+  const reason = allowed.find((known) => known === rawReason);
   return {
     ok: false,
     code: code as ErrorCode,

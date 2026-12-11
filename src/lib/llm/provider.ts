@@ -16,6 +16,7 @@ export interface LlmMessage {
   role: "system" | "user" | "assistant" | "tool";
   content: string;
   toolCallId?: string;
+  toolCalls?: ToolCall[];
 }
 
 export interface LlmRequest {
@@ -23,6 +24,7 @@ export interface LlmRequest {
   messages: LlmMessage[];
   tools: ToolDefinition[];
   timeoutMs: number;
+  signal?: AbortSignal;
 }
 
 export interface LlmResponse {
@@ -32,8 +34,7 @@ export interface LlmResponse {
   usage?: { inputTokens: number; outputTokens: number };
 }
 
-// Provider implementations belong to Member 1. The runtime must validate
-// arguments against ToolDefinition.inputSchema before invoking server tools.
+// The runtime validates arguments before invoking any tool executor.
 export interface LlmProvider {
   generate(request: LlmRequest): Promise<LlmResponse>;
 }

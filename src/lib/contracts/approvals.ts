@@ -15,6 +15,12 @@ export const APPROVAL_TTL_SECONDS = COMPETITION_RULES.approval.ttlSeconds;
 export const issueApprovalRequestSchema = z.strictObject({
   stationId: stationIdSchema,
 });
+// POST /api/agent/issue-ticket after browser confirmation. These fields come
+// from the browser request, never from LLM tool arguments.
+export const confirmedAgentIssueRequestSchema = z.strictObject({
+  stationId: stationIdSchema,
+  approvalId: z.string().uuid(),
+});
 export const announcementTextSchema = z
   .string()
   .max(500)

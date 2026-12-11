@@ -99,4 +99,57 @@ describe("student service RPC contract", () => {
       "p_idempotency_key",
     ]);
   });
+
+  const issueInput = {
+    stationId,
+    browserDigestHex: "a".repeat(64),
+    idempotencyKey: "synthetic-retry-key-0001",
+    requestFingerprintHex: "b".repeat(64),
+  };
+  const approvalId = "00000000-0000-4000-8000-0000000000c1";
+
+  it("forwards APPROVAL_USED for a consumed approval reused by another request", async () => {
+    db.studentWriteRpc.mockResolvedValue({
+      code: "APPROVAL_EXPIRED",
+      reason: "APPROVAL_USED",
+    });
+    const result = await issueStudentTicket(issueInput, approvalId);
+    expect(result).toMatchObject({
+      ok: false,
+      code: "APPROVAL_EXPIRED",
+      status: 409,
+      reason: "APPROVAL_USED",
+    });
+  });
+
+  it("omits the reason for a plainly expired approval", async () => {
+    db.studentWriteRpc.mockResolvedValue({ code: "APPROVAL_EXPIRED" });
+    const result = await issueStudentTicket(issueInput, approvalId);
+    expect(result).toMatchObject({ ok: false, code: "APPROVAL_EXPIRED" });
+    expect(result.ok === false && result.reason).toBeUndefined();
+  });
+
+  it("does not forward a reason that belongs to another error code", async () => {
+    db.studentWriteRpc.mockResolvedValue({
+      code: "APPROVAL_EXPIRED",
+      reason: "ACTIVE_TICKET",
+    });
+    const expired = await issueStudentTicket(issueInput, approvalId);
+    expect(expired.ok === false && expired.reason).toBeUndefined();
+    db.studentWriteRpc.mockResolvedValue({
+      code: "CONFLICT",
+      reason: "APPROVAL_USED",
+    });
+    const conflict = await issueStudentTicket(issueInput);
+    expect(conflict.ok === false && conflict.reason).toBeUndefined();
+  });
+
+  it("keeps forwarding known CONFLICT reasons", async () => {
+    db.studentWriteRpc.mockResolvedValue({
+      code: "CONFLICT",
+      reason: "ACTIVE_TICKET",
+    });
+    const result = await issueStudentTicket(issueInput);
+    expect(result).toMatchObject({ status: 409, reason: "ACTIVE_TICKET" });
+  });
 });
