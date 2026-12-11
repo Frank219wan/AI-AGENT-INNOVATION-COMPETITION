@@ -518,3 +518,66 @@ test("rendered primary and active navigation text meet normal-text contrast", as
     ).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+test("team language cookie wins over legacy student storage across student/staff navigation", async ({
+  page,
+}) => {
+  const { state } = await httpFixture(page);
+  await page
+    .context()
+    .addCookies([
+      { name: "pf_locale", value: "zh", url: "http://localhost:3000" },
+    ]);
+  await page.addInitScript(() =>
+    localStorage.setItem("parcelflow.student.locale.v1", "en"),
+  );
+  await page.goto("/student");
+  await expect(
+    page.getByRole("heading", { name: "快递取件", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "快递取件", exact: true }),
+  ).toBeVisible();
+  await page.goto("/staff");
+  await expect(
+    page.getByRole("heading", { name: "工作人员登录" }),
+  ).toBeVisible();
+  await page.goto("/student");
+  await language(page, "en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Parcel pickup", exact: true }),
+  ).toBeVisible();
+  expect(state.writes).toEqual([]);
+});
+test("configured hours are localized and a changed window requires a fresh confirmation", async ({
+  page,
+}) => {
+  const { state } = await httpFixture(page);
+  for (const day of Object.values(state.operatingHours)) {
+    day[0].open = "09:30";
+    day[0].close = "18:15";
+  }
+  await page.goto("/student");
+  await expect(
+    page.getByRole("heading", { name: "Parcel pickup", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Demo Parcel Station" }),
+  ).toContainText(/9:30.*6:15/);
+  await page.getByRole("button", { name: "Get a Ticket", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText(/6:15/);
+  await language(page, "zh-CN");
+  await expect(page.getByRole("dialog")).toContainText("18:15");
+  for (const day of Object.values(state.operatingHours)) day[0].close = "19:00";
+  await page.getByRole("button", { name: "确认取号", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  expect(state.writes).toEqual([]);
+  await page.getByRole("button", { name: "暂不取号", exact: true }).click();
+  await page.getByRole("button", { name: "刷新队列", exact: true }).click();
+  await page.getByRole("button", { name: "立即取号", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("19:00");
+});

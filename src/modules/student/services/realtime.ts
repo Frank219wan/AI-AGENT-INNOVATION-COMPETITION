@@ -161,6 +161,8 @@ export class StudentSync {
                 ? this.state.uncertainWrite
                 : null,
         });
+        // Replace the provisional timer when authoritative hours arrive/change.
+        this.scheduleBoundary();
       })
       .catch((cause) => {
         if (current())
@@ -250,13 +252,14 @@ export class StudentSync {
     void this.refresh();
   }
   private scheduleBoundary() {
+    clearTimeout(this.boundary);
     this.boundary = setTimeout(
       () => {
         if (!this.started) return;
         void this.refresh();
         this.scheduleBoundary();
       },
-      nextBoundary(this.clock.now()) + 30,
+      nextBoundary(this.clock.now(), this.state.snapshot?.hours) + 30,
     );
   }
   stop() {

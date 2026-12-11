@@ -22,7 +22,7 @@ export function IssueConfirmation({
   onClose(): void;
 }) {
   const { queue, activeTicket, estimate } = snapshot;
-  const { t, feedback } = useLocale();
+  const { t, feedback, clock } = useLocale();
   const open = queue.operatingStatus === "open";
   return (
     <dialog
@@ -96,7 +96,9 @@ export function IssueConfirmation({
       </dl>
       <p className={styles.dialogWarning} id="issue-confirm-warning">
         <Icon name="clock" size={20} />
-        <span>{t("confirm.warning")}</span>
+        <span>
+          {t("confirm.warning", { closes: clock(snapshot.hours.closes) })}
+        </span>
       </p>
       {activeTicket && (
         <p role="status">

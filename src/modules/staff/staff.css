@@ -864,6 +864,29 @@
 .pf-settings {
   max-width: 650px;
 }
+.pf-hours-form {
+  border-top: 1px solid var(--pf-border);
+  margin-top: 24px;
+  padding-top: 15px;
+}
+.pf-hours-form h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.pf-hours-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.pf-hours-row label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 160px;
+}
+.pf-hours-form p {
+  margin: 0;
+  color: var(--pf-muted);
+}
 .pf-settings-policy {
   border-top: 1px solid var(--pf-border);
   margin-top: 24px;
@@ -1100,4 +1123,9 @@
   .pf-queue table :is(th, td) {
     padding-inline: 4px;
   }
+}
+.pf-login-card .pf-login-lang {
+  float: right;
+  width: auto;
+  justify-content: center;
 }

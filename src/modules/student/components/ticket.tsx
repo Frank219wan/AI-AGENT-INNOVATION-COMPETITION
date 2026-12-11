@@ -9,7 +9,7 @@ import { EstimateNote, Freshness, LoadingState } from "./common";
 import styles from "../student.module.css";
 export function StudentTicketPage() {
   const { snapshot, api, href, demo } = useStudent();
-  const { t, date, feedback } = useLocale();
+  const { t, date, feedback, clock } = useLocale();
   const [linkNotice, setLinkNotice] = useState<MessageKey | null>(null);
   const action = useStudentAction();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -150,7 +150,7 @@ export function StudentTicketPage() {
           <Freshness />
           <p className={styles.closingNote}>
             <Icon name="clock" size={16} />
-            {t("closing")}
+            {t("closing", { closes: clock(snapshot.hours.closes) })}
           </p>
           {action.error && (
             <p role="alert" className={styles.inlineError}>

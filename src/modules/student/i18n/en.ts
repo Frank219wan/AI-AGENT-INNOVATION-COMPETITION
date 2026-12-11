@@ -74,8 +74,8 @@ export const en = {
   "status.open": "Open for pickup",
   "status.closed": "Closed for today",
   "status.paused": "Issuance paused",
-  hours: "Daily, 2:00 PM–5:00 PM · Kuala Lumpur time",
-  "hours.short": "Daily 14:00–17:00 MYT",
+  hours: "Daily, {hours} · Kuala Lumpur time",
+  "hours.short": "Daily {hours} · Kuala Lumpur time",
   "queue.wait": "Estimated wait",
   "queue.waiting": "People waiting",
   "queue.ahead": "People ahead",
@@ -88,11 +88,11 @@ export const en = {
   "home.issue": "Get a Ticket",
   "home.issue.busy": "Getting your ticket…",
   "home.view": "View my ticket · {number}",
-  "home.closed": "Ticketing opens daily at 2:00 PM. No overnight queue.",
+  "home.closed": "Ticketing opens daily at {opens}. No overnight queue.",
   "home.saved.demo": "No sign-up. Your synthetic ticket stays in this browser.",
   "home.saved.live": "Recovery uses this site’s secure browser cookie.",
   "home.saved.memory": "Ticket is kept for this session only.",
-  closing: "Waiting and called tickets expire at 5:00 PM. No overnight queue.",
+  closing: "Waiting and called tickets expire at {closes}. No overnight queue.",
   "assistant.entry": "AI Pickup Assistant",
   "assistant.entry.detail": "Questions about the queue or your class schedule?",
   "assistant.open": "Ask the assistant",
@@ -104,7 +104,7 @@ export const en = {
   "confirm.title": "Join the queue?",
   "confirm.detail": "Review the queue. No ticket is issued until you confirm.",
   "confirm.warning":
-    "Closes at 5:00 PM · Kuala Lumpur time. Unfinished waiting or called tickets expire at closing and do not carry over to another day.",
+    "Closes at {closes} · Kuala Lumpur time. Unfinished waiting or called tickets expire at closing and do not carry over to another day.",
   "confirm.close": "Close ticket confirmation",
   "confirm.no": "Not Now",
   "confirm.yes": "Confirm & Get Ticket",
@@ -148,7 +148,7 @@ export const en = {
     "Your place has been released. Join again during opening hours when you’re ready.",
   "ticket.expired.title": "Ticket expired",
   "ticket.expired.detail":
-    "This ticket expired at closing and cannot be used on another day. Return during the next 2:00 PM–5:00 PM opening period.",
+    "This ticket expired at closing and cannot be used on another day. Return during the next opening period.",
   "ticket.memory.detail":
     "Keep this page open. This ticket is stored only for this session; refresh recovery is unavailable.",
   "ticket.private.detail":
@@ -234,7 +234,7 @@ export const en = {
   "feedback.conflict":
     "Your ticket or queue changed. Refresh and review before trying again.",
   "feedback.closed":
-    "Ticketing is closed. Return during 14:00–17:00 Kuala Lumpur time.",
+    "Ticketing is closed. Return during the station’s opening hours (Kuala Lumpur time).",
   "feedback.paused":
     "New tickets are paused. Review the latest station status.",
   "feedback.active":

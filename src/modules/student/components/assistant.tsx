@@ -22,7 +22,7 @@ const suggestions: MessageKey[] = [
 export function StudentAssistant() {
   const { agent, clock, snapshot, uncertainWrite, href, demo, agentAvailable } =
     useStudent();
-  const { t, time, date, feedback } = useLocale();
+  const { t, time, date, feedback, hours } = useLocale();
   const action = useStudentAction();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -288,7 +288,7 @@ export function StudentAssistant() {
               ? t("queue.people", { count: snapshot.queue.waitingCount })
               : "—"}
           </p>
-          <p>{t("hours.short")}</p>
+          <p>{t("hours.short", { hours: hours(snapshot?.hours) })}</p>
           <p className={styles.smallNote}>
             {t(demo ? "assistant.demoNote" : "assistant.liveNote")}
           </p>

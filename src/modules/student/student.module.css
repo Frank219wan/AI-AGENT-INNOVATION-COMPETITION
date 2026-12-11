@@ -1389,3 +1389,8 @@
   color: #666;
   opacity: 1;
 }
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

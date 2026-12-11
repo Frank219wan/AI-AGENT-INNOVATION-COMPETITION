@@ -11,7 +11,7 @@ import { StudentError } from "../types";
 import styles from "../student.module.css";
 export function StudentHome() {
   const { snapshot, api, uncertainWrite, href, demo } = useStudent();
-  const { t } = useLocale();
+  const { t, clock, hours } = useLocale();
   const action = useStudentAction();
   const requestKey = useRef<string | null>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
@@ -20,7 +20,7 @@ export function StudentHome() {
     if (!uncertainWrite) requestKey.current = null;
   }, [uncertainWrite]);
   if (!snapshot) return <LoadingState />;
-  const { queue, activeTicket, estimate } = snapshot;
+  const { queue, activeTicket, estimate, hours: reviewedHours } = snapshot;
   const closed = queue.operatingStatus === "closed",
     paused = queue.operatingStatus === "paused";
   function issue() {
@@ -41,7 +41,9 @@ export function StudentHome() {
           );
         if (
           latest.queue.stationId !== queue.stationId ||
-          latest.queue.operatingDate !== queue.operatingDate
+          latest.queue.operatingDate !== queue.operatingDate ||
+          latest.hours.opens !== reviewedHours.opens ||
+          latest.hours.closes !== reviewedHours.closes
         )
           throw new StudentError(
             "PROPOSAL_CHANGED",
@@ -91,7 +93,7 @@ export function StudentHome() {
           </div>
           <p className={styles.hours}>
             <Icon name="clock" size={16} />
-            {t("hours")}
+            {t("hours", { hours: hours(snapshot.hours) })}
           </p>
           <div className={styles.waitHero}>
             <span>{t("queue.wait")}</span>
@@ -138,7 +140,7 @@ export function StudentHome() {
           )}
           <p className={styles.buttonHint}>
             {closed
-              ? t("home.closed")
+              ? t("home.closed", { opens: clock(snapshot.hours.opens) })
               : paused
                 ? demo &&
                   queue.pauseReason ===
@@ -152,7 +154,7 @@ export function StudentHome() {
           <EstimateNote />
           <p className={styles.closingNote}>
             <Icon name="clock" size={16} />
-            {t("closing")}
+            {t("closing", { closes: clock(snapshot.hours.closes) })}
           </p>
         </section>
         <aside className={styles.homeAside}>

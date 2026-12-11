@@ -37,11 +37,12 @@ Only layout/information principles are borrowed. No brand assets or source were 
 
 `i18n/en.ts` and `zh-CN.ts` share compile-checked keys. `core.ts` handles typed key
 lookup, interpolation, Intl plurals, station-zone dates/times and the isolated
-`parcelflow.student.locale.v1` preference. The locale Provider uses an English
-server snapshot for hydration and current-session memory when persistence fails.
-It wraps the existing Runtime Provider; language does not recreate runtime,
-clear tickets, reset proposals or trigger mutations. Only the student subtree's
-lang changes; shared root layout/theme are untouched. Dialogs include their own
+`parcelflow.student.locale.v1` preference. The student Provider adapts the upstream team I18nProvider and pf_locale cookie
+(en/zh) to typed student catalogs (en/zh-CN). The cookie wins over the legacy
+student preference; a legacy value migrates only when no cookie exists. Switching
+updates the team context without recreating Runtime, clearing tickets, resetting
+proposals or triggering business writes. Shared root layout/theme are inherited
+unchanged from main. Dialogs include their own
 language controls so pending confirmations remain open during a switch.
 
 `feedback.ts` maps existing human-readable service errors in the presentation
@@ -69,9 +70,19 @@ Final Integration authorization permits a focused M3 commit, feature-branch push
 
 Student-owned implementation for Issue #4: Home, My Ticket and AI Assistant.
 The current local branch includes origin/main through
-3b2cab49c39b57cfaf684f7e191b906a4f356169, including the merged #16 and Hosted E2E runner. PR #16 was subsequently merged by the team;
+3cefbf6fbfeb095fb9847d3a833b1affa7400fc7, including the merged #16,
+Hosted E2E runner, Operations Agent, configured operating hours and team i18n. PR #16 was subsequently merged by the team;
 this local visual-review phase leaves that remote delivery unchanged.
 No student-authored changes to shared contracts, backend, database, lockfile or CI.
+The upstream translation coverage test now resolves literal keys against the
+actual imported dictionary; both catalogs remain covered. Frank should review
+this small test integration change with the student refinement.
+
+Live Home, Ticket, Assistant and confirmation display the configured opening and
+closing times in the selected language. A changed window at issue preflight
+requires a fresh review. Synchronization replaces its provisional default timer
+when authoritative hours arrive; tests cover earlier/later non-default closing.
+Synthetic scenarios intentionally retain the default 14:00–17:00 window.
 
 ## Runtime selection
 
@@ -195,5 +206,5 @@ Stop the local development server before the production build if generated Next
 route types conflict, regenerate with pnpm exec next typegen, and restart preview
 after checks. Do not change shared TypeScript/Next configuration to hide cache errors.
 Browser screenshots and generated reports remain in ignored test output or outside
-the repository. Test results and outstanding Hosted/security review are recorded
-in PR #16; controlled fixtures do not prove hosted database behavior.
+the repository. The new Draft follow-up records current test results; PR #16 contains the
+previous integration review. controlled fixtures do not prove hosted database behavior.
