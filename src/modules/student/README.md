@@ -1,0 +1,131 @@
+# M3 student frontend — Ticket HTTP integration
+
+Student-owned implementation for Issue #4: Home, My Ticket and AI Assistant.
+Phase 2A incorporates origin/main at 585ce33bfe6b825fc52faf99623635b4de1f2e75
+by an authorized normal merge. PR #16 targets main and remains Draft.
+No student-authored changes to shared contracts, backend, database, lockfile or CI.
+
+## Runtime selection
+
+The default in development and production is the same-origin Live HTTP client.
+Failures show an unavailable state, never synthetic success or automatic fallback.
+Use /student?runtime=mock for an explicit development-only synthetic preview.
+Scenario links such as /student/ticket?demo=waiting also opt into Mock; student
+navigation preserves that selection. Production ignores both query switches.
+Demo controls, synthetic storage and simulated Agent/Realtime exist only in Mock.
+
+UI and Provider use the local StudentRuntime, StudentApi and StudentAgentClient
+ports in types.ts. StudentTicket is the approved shared TicketView, including
+its actual ticket version; it is never a queue-version approximation.
+The development effect replay reuses a runtime creation promise so private
+fragment credentials are not lost during Strict Mode initialization.
+
+## Approved HTTP adapter
+
+| Endpoint                         | Implemented behavior                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| GET /api/stations/current/queue  | Validate QueueSummary; server status is authoritative.                                                 |
+| GET /api/stations/current/hours  | Validate actual station projection and fixed daily 14:00–17:00 hours.                                  |
+| POST /api/browser-session        | Bootstrap browser-managed HttpOnly recovery cookie after explicit confirmation, before issuance.       |
+| POST /api/tickets                | Only stationId in JSON; stable Idempotency-Key; validate ticket and token.                             |
+| GET /api/tickets/me              | Cookie active recovery; 401/404 means no recovered active ticket, not proof an uncertain write failed. |
+| GET /api/tickets/{token}         | Private historical read, including terminal tickets; never silently replace an invalid private link.   |
+| POST /api/tickets/me/cancel      | Cookie cancellation after reviewing exact ID/version/status; expectedVersion in JSON.                  |
+| POST /api/tickets/{token}/cancel | Private-link cancellation using actual ticket version; stable logical request key.                     |
+
+All fetches use same-origin credentials, no-store and no-referrer. No Supabase
+management client or service key is imported into student code. Error bodies are
+validated, with static UI messages rather than raw backend details. Retry-After
+deadlines are retained for rate-limited and uncertain writes. Reads/writes abort
+after 15 seconds, timers/listeners are cleaned up, and ordinary synchronization
+coalesces refresh hints without starving slow reads.
+
+Only a user confirming the ordinary issue dialog may initiate its bootstrap/write.
+The first Get a Ticket click, Not Now, X and Escape do not issue or bootstrap.
+The dialog shows station/status/queue/assumed estimate/17:00 expiry, uses a mobile
+bottom sheet and desktop centered layout, traps its enabled controls' Tab cycle,
+restores focus and prevents repeated confirmation. Fresh status/date/active-ticket
+preflight precedes issuance; the server remains the final authority.
+
+## Request outcomes and credential handling
+
+A non-secret sessionStorage journal records one pending logical intent before a
+ticket POST: idempotency key plus station ID, or reviewed ticket ID/version and
+cancellation channel. Never store tokens, cookies or approval handles there.
+Network loss, write 5xx, timeout or malformed success remains uncertain; do not
+claim success or allow another logical write. Retry same request replays the
+original key, including after reload, without automatic background POSTs.
+Empty recovery reads do not clear an unknown HTTP outcome.
+
+Successful ticket/cancellation responses enter the synchronization state before
+follow-up reads. Read failures preserve that confirmed result and offer read
+retry. Storage denial/corruption blocks new writes rather than silently losing
+the recovery journal. A failed journal clear also blocks further writes while
+retaining the successful response.
+
+Private tokens remain in adapter memory. Copy private ticket link is explicit;
+the credential is placed in a URL fragment, consumed and removed before HTTP
+reads. It is absent from ViewModels, request journals, Agent input and automatic
+navigation links. Keep that copied link private. A token-only ticket requires
+reopening its private link after a full refresh; Cookie recovery only recovers
+the browser's active ticket. Terminal history also requires the private link
+after reload. Replaying a pending private cancellation needs that same link.
+
+Cookie cancellation's current shared API accepts expectedVersion but no reviewed
+ticket ID. The client checks identity/version before POST and rejects a mismatched
+response as uncertain. A cross-tab ticket replacement between preflight and commit
+cannot be made atomic by frontend checks; M1 must assess target binding in the
+backend. This adapter does not claim cross-tab transaction/security guarantees.
+
+## Mock and unimplemented services
+
+The existing synthetic clock, six lifecycle states, issue/cancel recovery,
+daily rollover, Agent explicit confirmation and deterministic failure scenarios
+are preserved. Mock storage-write failure makes current session memory authoritative.
+Its synchronous final approval boundary validates expiry/action/day/status/version
+and conflict after simulated waits. These are Mock properties, not server approval.
+
+PR #17 now supplies a shared Realtime helper and server approval/executor primitives.
+Live Realtime is not wired in this student runtime: its status explicitly says unavailable.
+The public URL/anonymous key and Hosted validation are still missing; do not infer
+that an available source helper proves a working subscription. M2 conversational
+HTTP transport is also still pending, so no live approval request is sent.
+Visible ticket pages poll authoritative HTTP every 10 seconds; online/visibility
+return and operating boundaries refresh. No synthetic event is presented as Live.
+Live Personal Agent consultation and issuance remain disabled until M1/M2 provide
+an approved integration. Ordinary ticketing remains independent. Mock Agent keeps
+its existing confirmation with no extra ordinary confirmation dialog.
+
+## Environment and integration limits
+
+Only backend code reads SUPABASE_SERVICE_ROLE_KEY and ticket-signing keys from
+ignored .env.local. Never put secrets in NEXT_PUBLIC variables, source, examples,
+screenshots, logs or chat. NEXT_PUBLIC_SUPABASE_URL is the public project address.
+M1 must provide/approve local project access and a coordinated synthetic test slot.
+
+The current backend validates a canonical 32-byte base64url signing key without
+padding. Raw standard-base64 openssl output is not that format. Independently
+generated keys using the same active version are not interchangeable across
+instances: private tokens and idempotency replay need M1's key-version coordination.
+No signing configuration or shared security implementation is changed here.
+
+Controlled HTTP tests intercept every API request and cannot touch Hosted data.
+Local unconfigured backend reads returned queue/hours 503 UPSTREAM_UNAVAILABLE
+and cookie recovery 401 UNAUTHENTICATED. This proves route availability and honest
+failure handling, not Supabase connectivity. Hosted issue/cancel writes remain
+explicitly deferred by the user pending M1's test arrangement.
+
+## Verification
+
+Run pnpm test:unit, pnpm exec playwright test tests/e2e/student --workers=1,
+pnpm check, pnpm format:check and git diff --check. Browser suites use Edge on
+Windows and Playwright Chromium elsewhere, five widths (375/390/430/768/1440),
+real controls and exact ticket identity. Unit tests cover the three prior P1
+regressions plus HTTP envelopes, versioning, idempotency, aborts and recovery.
+
+Stop the local development server before the production build if generated Next
+route types conflict, regenerate with pnpm exec next typegen, and restart preview
+after checks. Do not change shared TypeScript/Next configuration to hide cache errors.
+Browser screenshots and generated reports remain in ignored test output or outside
+the repository. Test results and outstanding Hosted/security review are recorded
+in PR #16; controlled fixtures do not prove hosted database behavior.
