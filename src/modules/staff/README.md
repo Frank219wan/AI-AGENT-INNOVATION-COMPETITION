@@ -17,3 +17,5 @@ Use the demo role buttons or open `/staff?demo=manager` directly. The demo start
 ## Verification
 
 Run `pnpm test` and `pnpm exec playwright test tests/e2e/staff.spec.ts`. The staff adapter tests cover bearer auth, verified roles, exact-key retries, conflict handling and a closed snapshot. The separate `pnpm test:http:staff` suite exercises the supported API paths on a fresh local Supabase stack during operating hours.
+
+Run `pnpm exec playwright test -c playwright.staff-live.config.ts` to exercise the live staff interface against intercepted synthetic HTTP responses. The suite starts its own development server on port 31741 and checks exact-text confirmation, approval mismatch, and queue changes during review. It requires a Playwright Chromium installation and uses synthetic configuration with no Supabase stack.

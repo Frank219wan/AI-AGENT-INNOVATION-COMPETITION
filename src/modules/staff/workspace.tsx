@@ -34,6 +34,7 @@ type Confirmation =
       type: "announcement";
       text: string;
       stationId: string;
+      stationName: string;
       operatingDate: string;
       version: number;
     };
@@ -234,7 +235,10 @@ function ConfirmDialog({
         )}
         {confirmation.type === "announcement" && (
           <>
-            <p>Confirm this exact text for publication to the demo station.</p>
+            <p>
+              Confirm this exact text for publication to{" "}
+              {confirmation.stationName}.
+            </p>
             <blockquote>{confirmation.text}</blockquote>
           </>
         )}
@@ -691,6 +695,13 @@ function Dashboard({
         });
         return;
       }
+      if (snapshot.version !== version) {
+        setNotice({
+          text: "The queue changed since you reviewed this announcement. Review the draft and confirm again.",
+          error: true,
+        });
+        return;
+      }
       void run(
         async () => {
           const handle = await client.approve({ text, stationId });
@@ -908,6 +919,9 @@ function Dashboard({
                       type: "announcement",
                       text,
                       stationId: displaySnapshot.stationId,
+                      stationName: demo
+                        ? "the demo station"
+                        : displaySnapshot.stationName,
                       operatingDate: displaySnapshot.operatingDate,
                       version: displaySnapshot.version,
                     })

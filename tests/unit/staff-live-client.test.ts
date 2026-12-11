@@ -160,22 +160,24 @@ describe("live staff announcement client", () => {
   });
 
   it.each([
-    { ...handle, text: text.trim() },
-    { ...handle, action: "issue_ticket" },
-  ])(
-    "fails closed on an approval for different text or action",
-    async (data) => {
-      const send = vi
-        .fn<typeof fetch>()
-        .mockResolvedValue(Response.json({ data }));
-      const client = createLiveStaffClient(async () => "session-token", send);
-
-      await expect(client.approve(approvalRequest)).rejects.toMatchObject({
-        code: "APPROVAL_REQUIRED",
-      });
-      expect(send).toHaveBeenCalledTimes(1);
+    { mismatch: "different text", data: { ...handle, text: text.trim() } },
+    {
+      mismatch: "a different action",
+      data: { ...handle, action: "issue_ticket" },
     },
-  );
+  ])("rejects an approval for $mismatch", async ({ data }) => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ data }));
+    const client = createLiveStaffClient(async () => "session-token", send);
+
+    await expect(client.approve(approvalRequest)).rejects.toMatchObject({
+      code: "APPROVAL_REQUIRED",
+      message: expect.stringContaining("Review and confirm again"),
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toBe("/api/staff/announcements/approval");
+  });
 
   it("does not retry creating an approval after a disconnect", async () => {
     const send = vi
