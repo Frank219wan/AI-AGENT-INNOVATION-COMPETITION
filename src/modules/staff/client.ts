@@ -31,6 +31,12 @@ interface QueueActions {
   setIssuance(
     request: z.infer<typeof issuanceControlRequestSchema>,
   ): Promise<void>;
+  approve(
+    request: z.infer<typeof announcementApprovalRequestSchema>,
+  ): Promise<ApprovalHandle>;
+  publish(
+    request: z.infer<typeof publishAnnouncementRequestSchema>,
+  ): Promise<Announcement>;
   // Manager only (Business Rules v1.2). Refused while unfinished tickets exist.
   setHours(request: StationHoursRequest): Promise<void>;
 }
@@ -44,12 +50,6 @@ export interface DemoStaffClient extends QueueActions {
   saveSettings(
     request: z.infer<typeof stationSettingsPatchSchema>,
   ): Promise<void>;
-  approve(
-    request: z.infer<typeof announcementApprovalRequestSchema>,
-  ): Promise<ApprovalHandle>;
-  publish(
-    request: z.infer<typeof publishAnnouncementRequestSchema>,
-  ): Promise<Announcement>;
 }
 
 export type StaffClient = QueueClient | DemoStaffClient;

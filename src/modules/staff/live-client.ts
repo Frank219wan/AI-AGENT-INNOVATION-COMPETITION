@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  announcementApprovalRequestSchema,
+  approvalHandleSchema,
+  publishAnnouncementRequestSchema,
+  publishAnnouncementResultSchema,
+} from "@/lib/contracts/approvals";
 import { apiErrorSchema } from "@/lib/contracts/common";
 import {
   issuanceStatusSchema,
@@ -29,9 +35,17 @@ export function createLiveStaffClient(
   async function request<T>(
     path: string,
     schema: z.ZodType<T>,
-    body?: object,
-    actionKey?: string,
-    method: "POST" | "PUT" = "POST",
+    {
+      body,
+      actionKey,
+      retryOnDisconnect = false,
+      method = "POST",
+    }: {
+      body?: object;
+      actionKey?: string;
+      retryOnDisconnect?: boolean;
+      method?: "POST" | "PUT";
+    } = {},
   ): Promise<T> {
     const accessToken = await getAccessToken();
     if (!accessToken)
@@ -42,13 +56,14 @@ export function createLiveStaffClient(
     const headers = new Headers({ authorization: `Bearer ${accessToken}` });
     if (body) headers.set("content-type", "application/json");
     if (actionKey) headers.set("idempotency-key", actionKey);
+    const serializedBody = body ? JSON.stringify(body) : undefined;
     const getResponse = () =>
       send(path, {
         method: body ? method : "GET",
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
         headers,
-        body: body ? JSON.stringify(body) : undefined,
+        body: serializedBody,
       });
 
     let response: Response;
@@ -56,9 +71,9 @@ export function createLiveStaffClient(
       try {
         response = await getResponse();
       } catch (error) {
-        // An interrupted action may already have committed. Retry the exact command
-        // once with the original key so the server can replay it.
-        if (!actionKey) throw error;
+        // Queue actions replay by idempotency key, announcements by approval ID.
+        // An approval creation request itself must never retry here.
+        if (!actionKey && !retryOnDisconnect) throw error;
         response = await getResponse();
       }
     } catch {
@@ -111,24 +126,49 @@ export function createLiveStaffClient(
     kind: "live",
     queue: () => request("/api/staff/queue", staffQueueSnapshotSchema),
     async act(action: StaffAction) {
-      await request(
-        "/api/staff/queue/actions",
-        staffActionResultSchema,
-        action,
-        crypto.randomUUID(),
-      );
+      await request("/api/staff/queue/actions", staffActionResultSchema, {
+        body: action,
+        actionKey: crypto.randomUUID(),
+      });
     },
     async setIssuance(input) {
-      await request("/api/staff/issuance", issuanceStatusSchema, input);
+      await request("/api/staff/issuance", issuanceStatusSchema, {
+        body: input,
+      });
+    },
+    async approve(input) {
+      const body = announcementApprovalRequestSchema.parse(input);
+      const handle = await request(
+        "/api/staff/announcements/approval",
+        approvalHandleSchema,
+        { body },
+      );
+      if (handle.action !== "publish_announcement" || handle.text !== body.text)
+        throw new StaffClientError(
+          "APPROVAL_REQUIRED",
+          "The approval did not match the reviewed text. Review and confirm again.",
+        );
+      return handle;
+    },
+    async publish(input) {
+      const body = publishAnnouncementRequestSchema.parse(input);
+      const { announcement } = await request(
+        "/api/staff/announcements",
+        publishAnnouncementResultSchema,
+        { body, retryOnDisconnect: true },
+      );
+      if (announcement.text !== body.text)
+        throw new StaffClientError(
+          "INTERNAL_ERROR",
+          "The returned announcement did not match the reviewed text.",
+        );
+      return announcement;
     },
     async setHours(input) {
-      await request(
-        "/api/staff/settings/hours",
-        stationHoursResultSchema,
-        input,
-        undefined,
-        "PUT",
-      );
+      await request("/api/staff/settings/hours", stationHoursResultSchema, {
+        body: input,
+        method: "PUT",
+      });
     },
   };
 }
