@@ -22,6 +22,7 @@ export const ticketViewSchema = z.object({
   id: z.string().uuid(),
   displayNumber: z.string(),
   status: ticketStatusSchema,
+  version: z.number().int().nonnegative(),
   peopleAhead: z.number().int().nonnegative().nullable(),
   calledAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
@@ -36,10 +37,82 @@ export const issueTicketResponseSchema = z.object({
   ticket: ticketViewSchema,
   token: ticketTokenSchema,
 });
-export const staffActionSchema = z.strictObject({
-  action: z.enum(["call_next", "recall", "skip", "complete"]),
-  ticketId: z.string().uuid().optional(),
+export const cancelTicketRequestSchema = z.strictObject({
   expectedVersion: z.number().int().nonnegative(),
+});
+// call_next always takes the server-chosen FIFO head and is guarded by the
+// one-called-ticket rule, so it carries no ticket or version. Ticket commands
+// carry the ticket version the staff member saw; a stale version is CONFLICT.
+// The Idempotency-Key is a request header, not part of this body.
+export const staffActionSchema = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("call_next") }),
+  z.strictObject({
+    action: z.enum(["recall", "skip", "complete"]),
+    ticketId: z.string().uuid(),
+    expectedVersion: z.number().int().nonnegative(),
+  }),
+]);
+// Staff projection: no private token, browser credential or digest.
+export const staffTicketViewSchema = z.object({
+  id: z.string().uuid(),
+  displayNumber: z.string(),
+  status: ticketStatusSchema,
+  version: z.number().int().nonnegative(),
+  createdAt: z.iso.datetime(),
+  calledAt: z.iso.datetime().nullable(),
+  // Initial called time + 180 s; skip is refused before this instant.
+  skipEligibleAt: z.iso.datetime().nullable(),
+  completedAt: z.iso.datetime().nullable(),
+  updatedAt: z.iso.datetime(),
+  operatingDate: z.iso.date(),
+});
+export const staffQueueSnapshotSchema = z.object({
+  stationId: stationIdSchema,
+  stationName: z.string(),
+  operatingDate: z.iso.date(),
+  operatingStatus: z.enum(["open", "closed", "paused"]),
+  pauseReason: z.string().nullable(),
+  version: z.number().int().nonnegative(),
+  updatedAt: z.iso.datetime(),
+  asOf: z.iso.datetime(),
+  role: z.enum(["staff", "manager"]),
+  current: staffTicketViewSchema.nullable(),
+  waitingCount: z.number().int().nonnegative(),
+  // FIFO order, at most 200 entries; waitingCount is the full count.
+  waiting: z.array(staffTicketViewSchema),
+  // Latest 20 terminal tickets of the operating date, newest first.
+  recent: z.array(staffTicketViewSchema),
+  counts: z.object({
+    completed: z.number().int().nonnegative(),
+    skipped: z.number().int().nonnegative(),
+    cancelled: z.number().int().nonnegative(),
+    expired: z.number().int().nonnegative(),
+  }),
+});
+export const staffActionResultSchema = z.object({
+  ticket: staffTicketViewSchema,
+  queueVersion: z.number().int().nonnegative(),
+});
+// Declarative: repeating the same state is a no-op. expectedVersion (station
+// version) is optional; when present a mismatch is CONFLICT.
+export const issuanceControlRequestSchema = z
+  .strictObject({
+    paused: z.boolean(),
+    reason: z.string().trim().max(200).optional(),
+    expectedVersion: z.number().int().nonnegative().optional(),
+  })
+  .refine((value) => !value.paused || (value.reason ?? "").length > 0, {
+    message: "A pause reason is required",
+    path: ["reason"],
+  });
+export const issuanceStatusSchema = z.object({
+  stationId: stationIdSchema,
+  operatingStatus: z.enum(["open", "closed", "paused"]),
+  issuancePaused: z.boolean(),
+  pauseReason: z.string().nullable(),
+  version: z.number().int().nonnegative(),
+  updatedAt: z.iso.datetime(),
+  changed: z.boolean(),
 });
 const hourIntervalSchema = z.strictObject({
   open: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -72,3 +145,8 @@ export const stationSettingsPatchSchema = z.strictObject({
 export type QueueSummary = z.infer<typeof queueSummarySchema>;
 export type TicketView = z.infer<typeof ticketViewSchema>;
 export type StationSettings = z.infer<typeof stationSettingsSchema>;
+export type StaffAction = z.infer<typeof staffActionSchema>;
+export type StaffTicketView = z.infer<typeof staffTicketViewSchema>;
+export type StaffQueueSnapshot = z.infer<typeof staffQueueSnapshotSchema>;
+export type StaffActionResult = z.infer<typeof staffActionResultSchema>;
+export type IssuanceStatus = z.infer<typeof issuanceStatusSchema>;
