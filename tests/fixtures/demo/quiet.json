@@ -1,0 +1,200 @@
+{
+  "scenario": "quiet",
+  "synthetic": true,
+  "nowLocal": "2030-12-09T14:20:00+08:00",
+  "nowUtc": "2030-12-09T06:20:00Z",
+  "queueSummary": {
+    "stationId": "00000000-0000-4000-8000-000000000001",
+    "stationName": "Synthetic Parcel Station",
+    "operatingDate": "2030-12-09",
+    "operatingStatus": "open",
+    "pauseReason": null,
+    "currentlyCalled": "A004",
+    "waitingCount": 2,
+    "announcement": null,
+    "updatedAt": "2030-12-09T06:20:00Z",
+    "version": 12
+  },
+  "staffQueueSnapshot": {
+    "stationId": "00000000-0000-4000-8000-000000000001",
+    "stationName": "Synthetic Parcel Station",
+    "operatingDate": "2030-12-09",
+    "operatingStatus": "open",
+    "pauseReason": null,
+    "version": 12,
+    "updatedAt": "2030-12-09T06:20:00Z",
+    "asOf": "2030-12-09T06:20:00Z",
+    "role": "staff",
+    "current": {
+      "id": "88618241-fd74-550a-8251-c7f52798b52c",
+      "displayNumber": "A004",
+      "status": "called",
+      "version": 1,
+      "createdAt": "2030-12-09T06:11:25Z",
+      "calledAt": "2030-12-09T06:12:25Z",
+      "skipEligibleAt": "2030-12-09T06:15:25Z",
+      "completedAt": null,
+      "updatedAt": "2030-12-09T06:12:25Z",
+      "operatingDate": "2030-12-09"
+    },
+    "waitingCount": 2,
+    "waiting": [
+      {
+        "id": "77443fbe-ecfa-5ac9-a4e5-d6f78f28256b",
+        "displayNumber": "A005",
+        "status": "waiting",
+        "version": 0,
+        "createdAt": "2030-12-09T06:14:17Z",
+        "calledAt": null,
+        "skipEligibleAt": null,
+        "completedAt": null,
+        "updatedAt": "2030-12-09T06:14:17Z",
+        "operatingDate": "2030-12-09"
+      },
+      {
+        "id": "cee77c56-acb1-5338-ae11-0e46ebadb245",
+        "displayNumber": "A006",
+        "status": "waiting",
+        "version": 0,
+        "createdAt": "2030-12-09T06:17:08Z",
+        "calledAt": null,
+        "skipEligibleAt": null,
+        "completedAt": null,
+        "updatedAt": "2030-12-09T06:17:08Z",
+        "operatingDate": "2030-12-09"
+      }
+    ],
+    "recent": [
+      {
+        "id": "6632ac47-e466-5e67-9cbe-2189c3d5bbd6",
+        "displayNumber": "A003",
+        "status": "completed",
+        "version": 2,
+        "createdAt": "2030-12-09T06:08:34Z",
+        "calledAt": "2030-12-09T06:09:34Z",
+        "skipEligibleAt": "2030-12-09T06:12:34Z",
+        "completedAt": "2030-12-09T06:11:48Z",
+        "updatedAt": "2030-12-09T06:11:48Z",
+        "operatingDate": "2030-12-09"
+      },
+      {
+        "id": "a60a927f-3c8c-5bd7-b3ae-7503cb618c48",
+        "displayNumber": "A002",
+        "status": "completed",
+        "version": 2,
+        "createdAt": "2030-12-09T06:05:42Z",
+        "calledAt": "2030-12-09T06:06:42Z",
+        "skipEligibleAt": "2030-12-09T06:09:42Z",
+        "completedAt": "2030-12-09T06:08:56Z",
+        "updatedAt": "2030-12-09T06:08:56Z",
+        "operatingDate": "2030-12-09"
+      },
+      {
+        "id": "fc986575-3814-58a3-8b58-bb34ecf173f8",
+        "displayNumber": "A001",
+        "status": "completed",
+        "version": 2,
+        "createdAt": "2030-12-09T06:02:51Z",
+        "calledAt": "2030-12-09T06:03:51Z",
+        "skipEligibleAt": "2030-12-09T06:06:51Z",
+        "completedAt": "2030-12-09T06:05:17Z",
+        "updatedAt": "2030-12-09T06:05:17Z",
+        "operatingDate": "2030-12-09"
+      }
+    ],
+    "counts": {
+      "completed": 3,
+      "skipped": 0,
+      "cancelled": 0,
+      "expired": 0
+    }
+  },
+  "tickets": [
+    {
+      "id": "fc986575-3814-58a3-8b58-bb34ecf173f8",
+      "displayNumber": "A001",
+      "status": "completed",
+      "version": 2,
+      "createdAt": "2030-12-09T06:02:51Z",
+      "calledAt": "2030-12-09T06:03:51Z",
+      "skipEligibleAt": "2030-12-09T06:06:51Z",
+      "completedAt": "2030-12-09T06:05:17Z",
+      "updatedAt": "2030-12-09T06:05:17Z",
+      "operatingDate": "2030-12-09",
+      "serviceSeconds": 86
+    },
+    {
+      "id": "a60a927f-3c8c-5bd7-b3ae-7503cb618c48",
+      "displayNumber": "A002",
+      "status": "completed",
+      "version": 2,
+      "createdAt": "2030-12-09T06:05:42Z",
+      "calledAt": "2030-12-09T06:06:42Z",
+      "skipEligibleAt": "2030-12-09T06:09:42Z",
+      "completedAt": "2030-12-09T06:08:56Z",
+      "updatedAt": "2030-12-09T06:08:56Z",
+      "operatingDate": "2030-12-09",
+      "serviceSeconds": 134
+    },
+    {
+      "id": "6632ac47-e466-5e67-9cbe-2189c3d5bbd6",
+      "displayNumber": "A003",
+      "status": "completed",
+      "version": 2,
+      "createdAt": "2030-12-09T06:08:34Z",
+      "calledAt": "2030-12-09T06:09:34Z",
+      "skipEligibleAt": "2030-12-09T06:12:34Z",
+      "completedAt": "2030-12-09T06:11:48Z",
+      "updatedAt": "2030-12-09T06:11:48Z",
+      "operatingDate": "2030-12-09",
+      "serviceSeconds": 134
+    },
+    {
+      "id": "88618241-fd74-550a-8251-c7f52798b52c",
+      "displayNumber": "A004",
+      "status": "called",
+      "version": 1,
+      "createdAt": "2030-12-09T06:11:25Z",
+      "calledAt": "2030-12-09T06:12:25Z",
+      "skipEligibleAt": "2030-12-09T06:15:25Z",
+      "completedAt": null,
+      "updatedAt": "2030-12-09T06:12:25Z",
+      "operatingDate": "2030-12-09",
+      "serviceSeconds": null
+    },
+    {
+      "id": "77443fbe-ecfa-5ac9-a4e5-d6f78f28256b",
+      "displayNumber": "A005",
+      "status": "waiting",
+      "version": 0,
+      "createdAt": "2030-12-09T06:14:17Z",
+      "calledAt": null,
+      "skipEligibleAt": null,
+      "completedAt": null,
+      "updatedAt": "2030-12-09T06:14:17Z",
+      "operatingDate": "2030-12-09",
+      "serviceSeconds": null
+    },
+    {
+      "id": "cee77c56-acb1-5338-ae11-0e46ebadb245",
+      "displayNumber": "A006",
+      "status": "waiting",
+      "version": 0,
+      "createdAt": "2030-12-09T06:17:08Z",
+      "calledAt": null,
+      "skipEligibleAt": null,
+      "completedAt": null,
+      "updatedAt": "2030-12-09T06:17:08Z",
+      "operatingDate": "2030-12-09",
+      "serviceSeconds": null
+    }
+  ],
+  "expected": {
+    "congestion": "low",
+    "minutesUntilClose": 160,
+    "peopleAhead": {
+      "A005": 0,
+      "A006": 1
+    }
+  }
+}
