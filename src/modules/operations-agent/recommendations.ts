@@ -9,7 +9,10 @@ function hasClosingRisk(report: OperationsReport) {
 }
 
 export function getOperationsAnnouncementText(report: OperationsReport) {
-  const { openingTime, closingTime } = COMPETITION_RULES.station;
+  const { open: openingTime, close: closingTime } = report.hours ?? {
+    open: COMPETITION_RULES.station.openingTime,
+    close: COMPETITION_RULES.station.closingTime,
+  };
   if (report.operatingStatus === "unavailable") return null;
   if (report.operatingStatus === "closed") {
     return `The parcel station is closed. Please request a new ticket during the next shift from ${openingTime} to ${closingTime}.`;

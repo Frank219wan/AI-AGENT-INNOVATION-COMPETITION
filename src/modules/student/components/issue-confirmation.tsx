@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import type { StudentSnapshot } from "../types";
+import { formatClock } from "../utilities/time";
 import { Icon } from "./icon";
 import styles from "../student.module.css";
 
@@ -106,9 +107,13 @@ export function IssueConfirmation({
       <p className={styles.issueClosing} id="issue-confirm-warning">
         <Icon name="clock" size={20} />
         <span>
-          Closes at <strong>5:00 PM · Kuala Lumpur time</strong>. Unfinished
-          waiting or called tickets expire at closing and do not carry over to
-          another day. Estimates exclude travel and your own service time.
+          Closes at{" "}
+          <strong>
+            {formatClock(snapshot.hours.closes)} · Kuala Lumpur time
+          </strong>
+          . Unfinished waiting or called tickets expire at closing and do not
+          carry over to another day. Estimates exclude travel and your own
+          service time.
         </span>
       </p>
       {activeTicket && (

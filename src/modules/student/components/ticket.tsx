@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import type { StudentTicketStatus } from "../types";
+import { formatClock, hoursLabel } from "../utilities/time";
 import { Icon } from "./icon";
 import { EstimateNote, Freshness, LoadingState } from "./common";
 import styles from "../student.module.css";
@@ -38,7 +39,7 @@ const descriptions: Record<
   expired: {
     title: "A fresh start next time.",
     detail:
-      "This ticket expired at closing. It cannot be used on another day. Return during the next 2:00 PM–5:00 PM opening period for a new ticket.",
+      "This ticket expired at closing. It cannot be used on another day. Return during the next opening period for a new ticket.",
   },
 };
 export function StudentTicketPage() {
@@ -191,8 +192,10 @@ export function StudentTicketPage() {
             <div>
               <strong>A quick heads-up</strong>
               <p>
-                Daily pickup: 2:00 PM–5:00 PM, Kuala Lumpur time. Unfinished
-                tickets expire at 5:00 PM. There’s no overnight queue.
+                Daily pickup: {hoursLabel(snapshot.hours)}, Kuala Lumpur time.
+                Unfinished tickets expire at{" "}
+                {formatClock(snapshot.hours.closes)}. There’s no overnight
+                queue.
               </p>
             </div>
           </div>

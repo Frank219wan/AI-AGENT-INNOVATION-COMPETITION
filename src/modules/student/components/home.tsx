@@ -8,6 +8,7 @@ import { Icon } from "./icon";
 import { EstimateNote, Freshness, LoadingState } from "./common";
 import { IssueConfirmation } from "./issue-confirmation";
 import { StudentError } from "../types";
+import { formatClock, hoursLabel } from "../utilities/time";
 import styles from "../student.module.css";
 
 export function StudentHome() {
@@ -119,7 +120,7 @@ export function StudentHome() {
             </span>
           </div>
           <p className={styles.hours}>
-            <Icon name="clock" size={15} /> Daily, 2:00 PM – 5:00 PM{" "}
+            <Icon name="clock" size={15} /> Daily, {hoursLabel(snapshot.hours)}{" "}
             <span>· Kuala Lumpur time</span>
           </p>
           <div className={styles.queueStage}>
@@ -191,7 +192,7 @@ export function StudentHome() {
           )}
           <p className={styles.buttonHint}>
             {closed
-              ? "Ticketing opens daily at 2:00 PM. No overnight queue."
+              ? `Ticketing opens daily at ${formatClock(snapshot.hours.opens)}. No overnight queue.`
               : paused
                 ? queue.pauseReason
                 : snapshot.persistenceAvailable

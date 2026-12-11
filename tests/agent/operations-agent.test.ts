@@ -430,3 +430,26 @@ describe("Operations Agent analytics", () => {
     expect(() => analyzeOperations(snapshot, { windowMinutes: 0 })).toThrow();
   });
 });
+
+describe("Operations Agent configurable hours (Business Rules v1.2)", () => {
+  // 2026-12-10T12:00Z is 20:00 Kuala Lumpur: closed under 14–17, open under 09–21.
+  const evening = { ...snapshot, asOf: "2026-12-10T12:00:00.000Z" };
+
+  it("treats the station as closed outside the default window", () => {
+    const report = analyzeOperations(evening);
+    expect(report.operatingStatus).toBe("closed");
+    expect(report.hours).toEqual({ open: "14:00", close: "17:00" });
+  });
+
+  it("uses the Manager-set window and drafts with its closing time", async () => {
+    const { getOperationsAnnouncementText } =
+      await import("../../src/modules/operations-agent/recommendations");
+    const report = analyzeOperations({
+      ...evening,
+      hours: { open: "09:00", close: "21:00" },
+    });
+    expect(report.operatingStatus).toBe("open");
+    expect(report.hours).toEqual({ open: "09:00", close: "21:00" });
+    expect(getOperationsAnnouncementText(report)).toMatch(/closes at 21:00/);
+  });
+});

@@ -53,6 +53,7 @@ export function getStaffOperationsReport(
             : null,
       })),
       source,
+      hours: snapshot.hours ?? null,
     },
     options,
   );

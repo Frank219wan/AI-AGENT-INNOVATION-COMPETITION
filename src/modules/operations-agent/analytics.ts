@@ -20,6 +20,8 @@ export interface OperationsSnapshot {
     readonly calledAt?: string | null;
   }[];
   readonly source: "synthetic" | "staff_metrics";
+  // Business Rules v1.2: the Manager-set daily window; defaults to 14:00–17:00.
+  readonly hours?: { readonly open: string; readonly close: string } | null;
 }
 
 export interface OperationsOptions {
@@ -50,7 +52,13 @@ function parseTimestamp(value: string | null | undefined): number | null {
   return Number.isFinite(time) ? time : null;
 }
 
-function stationDay(at: number) {
+function stationDay(
+  at: number,
+  hours: { open: string; close: string } = {
+    open: station.openingTime,
+    close: station.closingTime,
+  },
+) {
   const parts = Object.fromEntries(
     stationClock.formatToParts(at).map(({ type, value }) => [type, value]),
   );
@@ -68,8 +76,9 @@ function stationDay(at: number) {
   return {
     date,
     midnight,
-    opens: midnight + hoursToMilliseconds(station.openingTime),
-    closes: midnight + hoursToMilliseconds(station.closingTime),
+    opens: midnight + hoursToMilliseconds(hours.open),
+    closes: midnight + hoursToMilliseconds(hours.close),
+    hours,
   };
 }
 
@@ -96,7 +105,7 @@ export function analyzeOperations(
     throw new RangeError("waitingCount must be a nonnegative integer.");
   }
 
-  const day = stationDay(at);
+  const day = stationDay(at, snapshot.hours ?? undefined);
   const currentDay = snapshot.operatingDate === day.date;
   const duringHours = at >= day.opens && at < day.closes;
   const operatingStatus = !currentDay
@@ -185,7 +194,7 @@ export function analyzeOperations(
     caveat: serving
       ? caveats.join(" ")
       : currentDay
-        ? `The station is closed. Daily operating hours are ${station.openingTime}–${station.closingTime}.`
+        ? `The station is closed. Daily operating hours are ${day.hours.open}–${day.hours.close}.`
         : "The queue snapshot is from another operating day. Refresh it for a current estimate.",
     asOf,
   };
@@ -238,6 +247,7 @@ export function analyzeOperations(
     operatingDate: day.date,
     operatingStatus,
     asOf,
+    hours: { open: day.hours.open, close: day.hours.close },
     metrics: {
       waitingCount,
       completedCount: counts.completed,
