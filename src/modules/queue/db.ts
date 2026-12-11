@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import {
   queueSummarySchema,
   ticketViewSchema,
@@ -108,4 +109,34 @@ export async function readTicketRecordByDigest(
     tokenDigest: record.tokenDigest,
     ticket: ticketViewSchema.parse(record.ticket),
   };
+}
+
+const agentChargeSchema = z.discriminatedUnion("code", [
+  z.object({ code: z.literal("OK") }),
+  z.object({
+    code: z.literal("RATE_LIMITED"),
+    retryAfter: z.number().int().positive(),
+  }),
+  z.object({ code: z.literal("NOT_FOUND") }),
+  z.object({ code: z.literal("VALIDATION_ERROR") }),
+]);
+export type AgentCharge = z.infer<typeof agentChargeSchema>;
+
+/**
+ * Counts one Personal Agent request in the database-clock minute bucket
+ * (10 per browser per station per minute). Call before any LLM provider call.
+ * The SQL parameter is bytea, so the digest is sent in PostgreSQL hex format.
+ */
+export async function chargeAgentRequest(
+  stationId: string,
+  browserDigestHex: string,
+): Promise<AgentCharge> {
+  if (!/^[0-9a-f]{64}$/.test(browserDigestHex)) {
+    return { code: "VALIDATION_ERROR" };
+  }
+  const data = await callRpc("charge_agent_request", {
+    p_station_id: stationId,
+    p_browser_digest: `\\x${browserDigestHex}`,
+  });
+  return agentChargeSchema.parse(data);
 }

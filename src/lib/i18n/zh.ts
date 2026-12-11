@@ -744,6 +744,29 @@ const runtime: Record<string, string> = {
   "Agent tool-call limit reached.": "智能体工具调用次数已达上限。",
   "Invalid Agent tool arguments.": "智能体工具参数无效。",
   "Invalid Agent tool call.": "智能体工具调用无效。",
+  // POST /api/agent/consult (Personal Agent consultation)
+  "Too many Agent requests": "智能体请求过于频繁",
+  "Invalid Agent request": "智能体请求无效",
+  "Agent is unavailable; ordinary ticketing still works":
+    "智能体暂不可用；普通取号仍可使用",
+  "Queue data is unavailable; try again shortly":
+    "暂时无法读取排队数据，请稍后再试",
+  "You already have an active ticket. Open My Ticket to see it; no new ticket is proposed.":
+    "你已有一张有效号票。请在“我的号票”中查看；不会再为你准备新的取号请求。",
+  "Station hours are missing or invalid; refresh before confirming.":
+    "营业时间缺失或无效；请刷新后再确认。",
+  "Queue data is for a different station or operating date; refresh before confirming.":
+    "排队数据不属于当前站点或营业日；请刷新后再确认。",
+  "Queue information is stale; refresh before confirming a ticket.":
+    "排队信息已过时；请刷新后再确认取号。",
+  "The estimated call time does not fit a supplied availability window. No slot is reserved.":
+    "预计叫号时间不在你提供的空闲时段内。系统不会为你预留名额。",
+  "Wait uses an assumed service duration, so timing is uncertain.":
+    "等待时间基于假设的服务时长，结果并不确定。",
+  "A ticket can be requested now after you review and explicitly confirm the exact action. This does not reserve a pickup time.":
+    "你核对并明确确认该操作后即可取号。这并不会预留取件时间。",
+  "No ticket request is prepared. Check the warnings and refresh the queue or choose another valid operating day.":
+    "未准备取号请求。请查看提示，刷新排队信息或选择其他营业日。",
 };
 
 export const zh: Record<string, string> = { ...runtime, ...ui };
@@ -766,4 +789,13 @@ export const zhPatterns: Pattern[] = [
   ],
   [/^(\S+) skipped\.$/, (m) => `${m[1]} 已过号。`],
   [/^(\S+) completed\.$/, (m) => `${m[1]} 已完成取件。`],
+  [
+    /^Station is closed or paused; tickets are available only (\S+)–(\S+) Kuala Lumpur time\.$/,
+    (m) => `站点已关闭或暂停；仅在吉隆坡时间 ${m[1]}–${m[2]} 可以取号。`,
+  ],
+  [
+    /^Service before (\S+) is unlikely; unfinished tickets expire at closing and do not carry over\.$/,
+    (m) =>
+      `${m[1]} 前可能轮不到你；未完成的号票会在关门时失效，不会顺延到下一天。`,
+  ],
 ];

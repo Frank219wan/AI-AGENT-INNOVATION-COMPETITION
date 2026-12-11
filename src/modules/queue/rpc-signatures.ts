@@ -60,6 +60,8 @@ export const RPC_SIGNATURES = {
     "p_key_version",
   ],
   create_issue_approval_hex: ["p_station_id", "p_browser_digest_hex"],
+  // Migration 002. p_browser_digest is bytea: pass "\\x" + 64 hex characters.
+  charge_agent_request: ["p_station_id", "p_browser_digest"],
   create_announcement_approval: ["p_auth_user_id", "p_station_id", "p_text"],
   publish_announcement: [
     "p_auth_user_id",
