@@ -8,7 +8,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerT();
   return {
     title: "ParcelFlow AI",
-    description: t("Parcel queue and agent project foundation"),
+    description: t(
+      "One campus parcel queue with AI agents for students and staff.",
+    ),
   };
 }
 
