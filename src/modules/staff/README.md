@@ -8,10 +8,14 @@ Create synthetic users in local Supabase Auth and link them to the station in `s
 
 Queue reads refresh from Realtime hints, on reconnect, when the tab becomes visible, and every ten seconds while disconnected. The dashboard uses the server snapshot time for the countdown and refreshes at the operating boundaries. The server decides ticket state and expiry. An interrupted queue action is retried once with the original idempotency key. A conflict refreshes the queue for staff review.
 
+Open **Operations Agent** for live queue analysis and a suggested announcement. **Review announcement** shows the exact text. **Approve and publish** requests server approval and publishes with that approval ID. See the [Operations Agent guide](../operations-agent/README.md).
+
 ## Synthetic demo
 
-Use the demo role buttons or open `/staff?demo=manager` directly. The demo starts at 14:16 Malaysia time and resets on reload or sign-out. It also shows manager station editing, estimated metrics, and announcement approval. Those controls remain demo-only in this phase.
+Use the demo role buttons or open `/staff?demo=manager` directly. The demo starts at 14:16 Malaysia time and resets on reload or sign-out. It also shows simulated metrics, announcement approval, and demo manager station editing.
 
 ## Verification
 
 Run `pnpm test` and `pnpm exec playwright test tests/e2e/staff.spec.ts`. The staff adapter tests cover bearer auth, verified roles, exact-key retries, conflict handling and a closed snapshot. The separate `pnpm test:http:staff` suite exercises the supported API paths on a fresh local Supabase stack during operating hours.
+
+Run `pnpm exec playwright test -c playwright.staff-live.config.ts` to exercise the live staff interface against intercepted synthetic HTTP responses. The suite starts its own development server on port 31741 and checks exact-text confirmation, approval mismatch, and queue changes during review. It requires a Playwright Chromium installation and uses synthetic configuration with no Supabase stack.
