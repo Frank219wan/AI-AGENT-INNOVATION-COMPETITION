@@ -11,13 +11,16 @@ Levels: **L1 SQL-only** (local disposable PostgreSQL), **L2 Mock** (fixtures, no
 
 ## Open blockers (things we cannot test yet)
 
-| Blocked test                                      | Why                                                                | Owner | Since      |
-| ------------------------------------------------- | ------------------------------------------------------------------ | ----- | ---------- |
-| HTTP-09, HTTP-10 (real ticket issuance over HTTP) | `POST /api/tickets` returns 503 until token/replay security review | M1/M2 | 2026-12-10 |
-| HTTP-02..07 against a database                    | No approved development Supabase environment                       | M1    | 2026-12-10 |
-| Staff actions, approvals, announcements           | APIs not built yet                                                 | M1    | 2026-12-10 |
-| E2E-01..07                                        | Student/staff UIs in progress                                      | M3/M4 | 2026-12-10 |
-| Realtime 3-second update target                   | Realtime not wired                                                 | M1    | 2026-12-10 |
+Updated 2026-12-11. Closed blockers stay listed so the history is visible.
+
+| Blocked test                                 | Why                                                                 | Owner | Since      | Status                                     |
+| -------------------------------------------- | ------------------------------------------------------------------- | ----- | ---------- | ------------------------------------------ |
+| HTTP-08..15 (real ticket issuance over HTTP) | `POST /api/tickets` returned 503 until token/replay security review | M1/M2 | 2026-12-10 | Closed 2026-12-11: issuance live on `main` |
+| STAFF-01..21, APR-01..13                     | Staff, approval and announcement APIs not built                     | M1    | 2026-12-10 | Closed 2026-12-11: routes on `main`        |
+| RT-01..07                                    | Realtime not wired                                                  | M1    | 2026-12-10 | Closed 2026-12-11: migration 007 on `main` |
+| E2E-01..09                                   | Student/staff UIs in progress                                       | M3/M4 | 2026-12-10 | Closed 2026-12-11: UIs merged (#16, #18)   |
+| L4 evidence on hosted environment            | Hosted run only during 14:00–17:00 MYT, arranged by M1              | M1    | 2026-12-11 | Open: hosted run today                     |
+| E2E-09 next-day A001 on hosted environment   | Needs a second operating day                                        | M6    | 2026-12-11 | Open: check on 2026-12-12                  |
 
 ## Known limitations to state in the presentation
 
