@@ -7,9 +7,41 @@ type Pattern = [RegExp, (match: RegExpExecArray, translate: Parts) => string];
 
 const ui: Record<string, string> = {
   // App shell & metadata
-  "Parcel queue and agent project foundation": "包裹排队与智能体项目",
-  "Project foundation ready. Queue workflows are under development.":
-    "项目基础已就绪，排队流程正在开发中。",
+  "One campus parcel queue with AI agents for students and staff.":
+    "校园包裹站统一排队，配有面向学生和工作人员的 AI 智能体。",
+
+  // Landing page
+  "AI agents for a campus parcel station": "面向校园包裹站的 AI 智能体",
+  "Pick up parcels without standing in line.": "取包裹，不用再排长队。",
+  "ParcelFlow AI runs one shared queue for the campus parcel station. Students take a digital ticket and get notified when it is their turn; staff call, skip and complete tickets from one console.":
+    "ParcelFlow AI 为校园包裹站提供统一的线上排队。学生领取电子号，轮到时会收到提醒；工作人员在同一个控制台里叫号、过号和完成取件。",
+  "Choose your role": "选择你的身份",
+  "For students": "学生使用",
+  "Student Space": "学生空间",
+  "Get a queue ticket, follow your place in line live, or ask the Personal Collection Agent.":
+    "领取排队号，实时查看排位，或者问问个人取件智能体。",
+  "Open Student Space": "进入学生空间",
+  "For station staff": "工作人员使用",
+  "Call the next ticket, manage the queue and station hours, and review the Operations Agent's suggestions.":
+    "叫下一个号、管理队列和营业时间，并审核运营智能体的建议。",
+  "Open Staff Console": "进入工作人员控制台",
+  "Live station status": "站点实时状态",
+  Hours: "营业时间",
+  "Ticket issuance paused": "暂停取号",
+  "{open}–{close} daily (Malaysia time)": "每天 {open}–{close}（马来西亚时间）",
+  "Live status is not available right now. Open Student Space for the latest queue.":
+    "暂时无法获取实时状态，请进入学生空间查看最新队列。",
+  "How it works": "工作方式",
+  "Personal Collection Agent": "个人取件智能体",
+  "Students ask in plain language. The agent checks the live queue, suggests when to come, and can request a ticket once the student confirms.":
+    "学生用日常语言提问，智能体查看实时队列、建议什么时候来，并在学生确认后帮忙申请排队号。",
+  "Staff get a live view of the queue, delay alerts and draft announcements that only go out after a staff member approves them.":
+    "工作人员可以看到实时队列和延误提醒，智能体起草的公告要经工作人员批准后才会发布。",
+  "A person confirms every write": "每一次写入都由人确认",
+  "Agents read and suggest. Issuing a ticket or publishing an announcement always waits for a human confirmation.":
+    "智能体只负责读取和建议，发号或发布公告都必须等人确认。",
+  "ParcelFlow AI · XMUM AI Agent Competition 2026":
+    "ParcelFlow AI · XMUM AI 智能体竞赛 2026",
   "Student Space · ParcelFlow AI": "学生空间 · ParcelFlow AI",
   "Plan your campus parcel pickup and recover your queue ticket.":
     "规划校园取件时间，并找回你的排队号。",
