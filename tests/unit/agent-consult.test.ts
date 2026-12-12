@@ -159,6 +159,19 @@ describe("POST /api/agent/consult guards", () => {
 });
 
 describe("POST /api/agent/consult planning", () => {
+  it("keeps a queue read fresh when the async read advances the clock", async () => {
+    db.readQueueSummary.mockImplementation(async () => {
+      vi.setSystemTime(new Date("2030-12-24T07:00:00.050Z"));
+      return queue();
+    });
+    const { data } = await (
+      await consult({ stationId, message: "I want a ticket" })
+    ).json();
+    expect(data.proposal?.requiresHumanConfirmation).toBe(true);
+    expect(data.warnings.join(" ")).not.toMatch(/Queue information is stale/);
+    expect(data.queueAsOf).toBe("2030-12-24T07:00:00.050Z");
+  });
+
   it("works without any LLM configured and proposes a ticket only when asked", async () => {
     const asked = await consult({ stationId, message: "I want a ticket" });
     expect(asked.status).toBe(200);
@@ -218,6 +231,16 @@ describe("POST /api/agent/consult planning", () => {
     expect(closed.data.warnings.join(" ")).toMatch(/09:00–12:00/);
   });
 
+  it("can propose during a manager-set early opening before the default 14:00", async () => {
+    vi.setSystemTime(new Date("2030-12-24T05:00:00.000Z")); // 13:00 local
+    db.readStationHours.mockResolvedValue(hoursFor("09:00", "16:00"));
+    const { data } = await (
+      await consult({ stationId, message: "ticket", wantsTicket: true })
+    ).json();
+    expect(data.proposal?.requiresHumanConfirmation).toBe(true);
+    expect(data.warnings.join(" ")).not.toMatch(/closed or paused/);
+  });
+
   it("returns 503 when queue data cannot be read", async () => {
     db.readQueueSummary.mockRejectedValue(new Error("down"));
     expect((await consult({ stationId, message: "Queue?" })).status).toBe(503);
@@ -254,17 +277,21 @@ describe("POST /api/agent/consult with a Chat Completions provider", () => {
       stationId,
       message: "现在排队要多久？",
       locale: "zh",
+      wantsTicket: false,
     });
     expect(response.status).toBe(200);
     const { data } = await response.json();
     expect(data.aiStatus).toBe("completed");
     expect(data.reply).toMatch(/^大约 6 分钟。/);
+    expect(data.reply).toContain("目前没有准备取号请求");
     expect(order).toEqual(["charge", "llm"]);
     const [url, init] = fetcher.mock.calls[0];
     expect(url).toBe("https://llm.example.test/v1/chat/completions");
     const sent = String(init.body);
     expect(sent).toContain("现在排队要多久");
     expect(sent).toContain("Simplified Chinese");
+    expect(sent).toContain("Asia/Kuala_Lumpur");
+    expect(sent).toContain("queueFetchedAt");
     expect(sent).not.toContain(credential);
     expect(sent).not.toContain(digestHex);
   });
