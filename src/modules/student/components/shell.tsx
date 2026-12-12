@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { LanguageToggle } from "@/lib/i18n/language-toggle";
+import { HomeLink } from "@/components/home-link";
 import { msg } from "@/lib/i18n/translate";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import { formatTime } from "../utilities/time";
@@ -92,6 +93,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
             {t(links.find((link) => link.href === pathname)?.label ?? "Home")}
           </span>
           <span className={styles.topActions}>
+            <HomeLink />
             <LanguageToggle />
             <span className={styles.demoBadge}>
               <span /> {demo ? t("Synthetic demo") : t("Student space")}
@@ -108,6 +110,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <span className={styles.topActions}>
+            <HomeLink />
             <LanguageToggle />
             <span className={styles.demoBadge}>
               {demo ? t("DEMO") : t("STUDENT")}

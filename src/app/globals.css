@@ -31,3 +31,37 @@ body {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+.pf-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pf-home-link:hover {
+  background: rgb(0 0 0 / 0.04);
+}
+.pf-home-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.pf-home-short {
+  display: none;
+}
+@media (max-width: 480px) {
+  .pf-home-link .pf-home-full {
+    display: none;
+  }
+  .pf-home-link .pf-home-short {
+    display: inline;
+  }
+}
