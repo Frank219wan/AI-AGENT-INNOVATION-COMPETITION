@@ -5,7 +5,7 @@
 //   node --env-file=.env.local scripts/hosted-e2e.mjs [base-url] [flags]
 // Flags:
 //   --preflight        read-only checks + staff sign-in only (any time of day)
-//   --with-skip        also wait out the 180 s no-show timer and skip a ticket
+//   --with-skip        also wait out the no-show timer (station setting, default 180 s) and skip a ticket
 //   --no-announcement  do not publish the synthetic announcement
 //   --allow-nonempty   run even if the queue already has tickets (not advised)
 //   --out <dir>        evidence directory (default ./evidence)
@@ -632,6 +632,8 @@ async function fullRun(pre) {
 
   // ---- 4. Staff: queue view, call A, recall, guards, complete.
   let q = await call("/api/staff/queue", { token: staffToken });
+  // Manager-configurable since Business Rules v1.3 (default 180 s).
+  const noShowSeconds = q.json?.data?.noShowTimeoutSeconds ?? 180;
   const waitingIds = q.json?.data?.waiting?.map((t) => t.id) ?? [];
   check(
     "staff: FIFO waiting = [A, B]",
@@ -707,7 +709,7 @@ async function fullRun(pre) {
     `e2e-skip-${randomUUID()}`,
   );
   check(
-    "staff: skip before 180 s 409 NO_SHOW_TIMER",
+    `staff: skip before ${noShowSeconds} s 409 NO_SHOW_TIMER`,
     early.status === 409 &&
       early.json?.error?.details?.reason === "NO_SHOW_TIMER",
     brief(early),
@@ -767,9 +769,13 @@ async function fullRun(pre) {
       // so a skewed laptop clock cannot shorten or stretch the wait.
       const timerMs =
         Date.parse(calledB.skipEligibleAt) - Date.parse(calledB.calledAt);
-      check("B5: no-show timer is 180 s", timerMs === 180000, {
-        info: `${timerMs} ms`,
-      });
+      check(
+        `B5: no-show timer is ${noShowSeconds} s`,
+        timerMs === noShowSeconds * 1000,
+        {
+          info: `${timerMs} ms`,
+        },
+      );
       const waitMs = Math.max(0, calledLocalAt + timerMs - Date.now()) + 3000;
       console.log(
         `INFO waiting ${Math.round(waitMs / 1000)} s for the no-show timer (B5)`,
@@ -785,7 +791,7 @@ async function fullRun(pre) {
         `e2e-skip-${randomUUID()}`,
       );
       check(
-        "staff: skip B after 180 s 200",
+        `staff: skip B after ${noShowSeconds} s 200`,
         skipped.status === 200 &&
           skipped.json?.data?.ticket?.status === "skipped",
         brief(skipped),

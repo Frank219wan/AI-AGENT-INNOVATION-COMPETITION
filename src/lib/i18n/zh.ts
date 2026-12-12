@@ -451,7 +451,8 @@ const ui: Record<string, string> = {
   Recall: "再次叫号",
   Skip: "过号",
   "Call next": "叫下一位",
-  "Skip unlocks 3 minutes after the first call.": "首次叫号 3 分钟后才能过号。",
+  "Skip unlocks {seconds} seconds after the first call.":
+    "首次叫号 {seconds} 秒后才能过号。",
   "Skip if the customer has not arrived.": "如果学生未到场，可以过号。",
 
   // Configurable operating hours
@@ -475,6 +476,16 @@ const ui: Record<string, string> = {
     "对每天生效。未完成的号码在关门时失效。",
   "Save operating hours": "保存营业时间",
   "A manager can change the operating hours.": "经理可以修改营业时间。",
+  "A manager can change the operating hours and the no-show wait.":
+    "经理可以修改营业时间和过号等待时长。",
+  "No-show wait": "过号等待时长",
+  "Seconds before staff can skip ({min}–{max})":
+    "叫号后多少秒才能过号（{min}–{max}）",
+  "Enter a whole number from {min} to {max}.":
+    "请输入 {min} 到 {max} 之间的整数。",
+  "Applies from the next call. Staff can skip a called ticket only after this wait.":
+    "从下一次叫号起生效。叫号后要等满这个时长，员工才能过号。",
+  "Save no-show wait": "保存过号等待时长",
 
   // Operations Agent
   Low: "低",
@@ -557,6 +568,15 @@ const runtime: Record<string, string> = {
   "The returned announcement did not match the reviewed text.":
     "返回的公告与审核的文本不一致。",
   "A manager must change the operating hours.": "营业时间需由经理修改。",
+  "A manager must change the no-show wait.": "过号等待时长需由经理修改。",
+  "Manager role required to change the no-show wait":
+    "需要经理权限才能修改过号等待时长",
+  "No-show wait must be a whole number from 60 to 600 seconds":
+    "过号等待时长必须是 60 到 600 之间的整数秒",
+  "Complete or skip the ticket being served before changing the no-show wait.":
+    "请先完成或过号当前正在服务的号码，再修改过号等待时长。",
+  "The no-show wait for this ticket has not finished yet.":
+    "此号码的过号等待时间还没到。",
   "Finish or close out all waiting and called tickets before changing hours.":
     "请先处理完所有等待中和已叫号的号码，再修改营业时间。",
   "Ticketing is closed. Return during the station's opening hours (Kuala Lumpur time).":
@@ -707,10 +727,6 @@ const runtime: Record<string, string> = {
   "There are no tickets waiting.": "当前没有等待中的号码。",
   "The ticket or station changed. Review the refreshed queue before trying again.":
     "号码或站点已变化，请查看刷新后的队列再试。",
-  "Wait 3 minutes from the first call before skipping.":
-    "首次叫号满 3 分钟后才能过号。",
-  "Wait 3 minutes from the initial call before skipping.":
-    "首次叫号满 3 分钟后才能过号。",
   "This ticket has expired.": "此号码已失效。",
   "This ticket is no longer being served.": "此号码已不在服务中。",
   "That ticket is no longer being served.": "该号码已不在服务中。",
@@ -796,6 +812,10 @@ export const zhPatterns: Pattern[] = [
     (m, tr) => `${tr(m[1])}请在 ${m[2]} 秒后重试。`,
   ],
   [/^(\S+) called again\.$/, (m) => `已再次叫号 ${m[1]}。`],
+  [
+    /^No-show wait saved: (\d+) seconds\.$/,
+    (m) => `过号等待时长已保存：${m[1]} 秒。`,
+  ],
   [
     /^Operating hours saved: (\S+) daily\.$/,
     (m) => `营业时间已保存：每天 ${m[1]}。`,

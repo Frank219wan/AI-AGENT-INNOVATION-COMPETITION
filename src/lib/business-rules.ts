@@ -69,7 +69,10 @@ export const COMPETITION_RULES = {
     ],
     automaticSkip: false,
     recallResetsNoShowTimer: false,
+    // Default grace period; a Manager may set 60-600 s (Business Rules v1.3).
     noShowTimeoutSeconds: 180,
+    noShowTimeoutMinSeconds: 60,
+    noShowTimeoutMaxSeconds: 600,
     maximumActiveTicketsPerBrowser: 1,
     maximumCalledTicketsPerStation: 1,
     approachingPeopleAheadThreshold: 3,
