@@ -1,0 +1,48 @@
+{
+  "demoHours": {
+    "open": "00:00",
+    "close": "01:11"
+  },
+  "afterIssue": {
+    "operatingStatus": "closed",
+    "operatingDate": "2026-12-12",
+    "waitingCount": 0,
+    "current": null,
+    "counts": {
+      "completed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "expired": 1
+    },
+    "hours": {
+      "open": "00:00",
+      "close": "01:11"
+    },
+    "version": 19
+  },
+  "afterClose": {
+    "operatingStatus": "closed",
+    "operatingDate": "2026-12-12",
+    "waitingCount": 0,
+    "current": null,
+    "counts": {
+      "completed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "expired": 1
+    },
+    "hours": {
+      "open": "00:00",
+      "close": "01:11"
+    },
+    "version": 19
+  },
+  "expiredOk": true,
+  "finalHours": [
+    {
+      "open": "14:00",
+      "close": "17:00"
+    }
+  ],
+  "result": "PASSED"
+}

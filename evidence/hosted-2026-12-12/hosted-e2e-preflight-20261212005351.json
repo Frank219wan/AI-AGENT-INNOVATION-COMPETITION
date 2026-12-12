@@ -1,0 +1,135 @@
+{
+  "run": {
+    "mode": "preflight",
+    "startedAtKL": "2026-12-12 00:53:51",
+    "finishedAtKL": "2026-12-12 00:53:57",
+    "appBase": "https://ai-agent-innovation-competition.vercel.app",
+    "supabaseProject": "hbrlydegfhpcxgpwfmxg",
+    "gitCommit": "b1822ea",
+    "flags": [
+      "--preflight"
+    ]
+  },
+  "summary": {
+    "passed": 13,
+    "failed": 0,
+    "total": 13
+  },
+  "realtimeLatencyMs": [],
+  "notes": {
+    "publicSummaryAtStart": {
+      "stationId": "00000000-0000-4000-8000-000000000001",
+      "stationName": "Demo Parcel Station",
+      "operatingDate": "2026-12-12",
+      "operatingStatus": "closed",
+      "pauseReason": null,
+      "currentlyCalled": null,
+      "waitingCount": 0,
+      "announcement": "E2E test notice 16:19: synthetic message, please ignore.",
+      "updatedAt": "2026-12-11T08:19:57.194875Z",
+      "version": 12
+    },
+    "staffQueueAtStart": {
+      "operatingDate": "2026-12-12",
+      "operatingStatus": "closed",
+      "current": null,
+      "waitingCount": 0,
+      "counts": {
+        "completed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "expired": 0
+      }
+    }
+  },
+  "steps": [
+    {
+      "at": "2026-12-12 00:53:52",
+      "name": "app health 200",
+      "ok": true,
+      "status": 200,
+      "ms": 155
+    },
+    {
+      "at": "2026-12-12 00:53:52",
+      "name": "station hours 200",
+      "ok": true,
+      "status": 200,
+      "ms": 422
+    },
+    {
+      "at": "2026-12-12 00:53:52",
+      "name": "public queue summary 200 (hosted DB reachable)",
+      "ok": true,
+      "status": 200,
+      "ms": 249
+    },
+    {
+      "at": "2026-12-12 00:53:52",
+      "name": "same-origin write accepted",
+      "ok": true,
+      "info": "Origin https://ai-agent-innovation-competition.vercel.app"
+    },
+    {
+      "at": "2026-12-12 00:53:52",
+      "name": "staff queue without token 401",
+      "ok": true,
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "ms": 112
+    },
+    {
+      "at": "2026-12-12 00:53:55",
+      "name": "staff.demo sign-in (Supabase Auth)",
+      "ok": true
+    },
+    {
+      "at": "2026-12-12 00:53:55",
+      "name": "staff queue 200 role=staff (migration 006 + staff_members)",
+      "ok": true,
+      "status": 200,
+      "ms": 517,
+      "info": "staff"
+    },
+    {
+      "at": "2026-12-12 00:53:55",
+      "name": "staff projection has no token/digest",
+      "ok": true
+    },
+    {
+      "at": "2026-12-12 00:53:55",
+      "name": "manager.demo sign-in",
+      "ok": true
+    },
+    {
+      "at": "2026-12-12 00:53:56",
+      "name": "staff queue 200 role=manager",
+      "ok": true,
+      "status": 200,
+      "ms": 331,
+      "info": "manager"
+    },
+    {
+      "at": "2026-12-12 00:53:56",
+      "name": "anon can read station_realtime (migration 007), only 3 columns",
+      "ok": true,
+      "info": "[\"station_id\",\"version\",\"updated_at\"]"
+    },
+    {
+      "at": "2026-12-12 00:53:56",
+      "name": "Realtime channel subscribed with anon key",
+      "ok": true,
+      "info": "SUBSCRIBED"
+    },
+    {
+      "at": "2026-12-12 00:53:57",
+      "name": "outside hours: POST /api/tickets 409 STATION_CLOSED",
+      "ok": true,
+      "status": 409,
+      "code": "STATION_CLOSED",
+      "ms": 257
+    }
+  ],
+  "cleanup": [],
+  "fatal": null
+}
