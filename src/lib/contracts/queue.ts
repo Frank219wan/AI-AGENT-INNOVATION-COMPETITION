@@ -60,7 +60,8 @@ export const staffTicketViewSchema = z.object({
   version: z.number().int().nonnegative(),
   createdAt: z.iso.datetime(),
   calledAt: z.iso.datetime().nullable(),
-  // Initial called time + 180 s; skip is refused before this instant.
+  // Initial called time + the station's no-show grace period (default 180 s,
+  // manager-configurable 60-600 s); skip is refused before this instant.
   skipEligibleAt: z.iso.datetime().nullable(),
   completedAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
@@ -85,6 +86,9 @@ export const staffQueueSnapshotSchema = z.object({
     })
     .nullable()
     .optional(),
+  // No-show grace period in seconds (Business Rules v1.3). Optional so older
+  // servers still parse; treat a missing value as the 180 s default.
+  noShowTimeoutSeconds: z.number().int().min(60).max(600).optional(),
   current: staffTicketViewSchema.nullable(),
   waitingCount: z.number().int().nonnegative(),
   // FIFO order, at most 200 entries; waitingCount is the full count.
@@ -143,7 +147,11 @@ export const stationSettingsSchema = z.object({
   remoteIssuanceAllowed: z.literal(
     COMPETITION_RULES.station.remoteIssuanceAllowed,
   ),
-  noShowTimeoutSeconds: z.literal(COMPETITION_RULES.queue.noShowTimeoutSeconds),
+  noShowTimeoutSeconds: z
+    .number()
+    .int()
+    .min(COMPETITION_RULES.queue.noShowTimeoutMinSeconds)
+    .max(COMPETITION_RULES.queue.noShowTimeoutMaxSeconds),
   dailyPrefix: z.literal(COMPETITION_RULES.station.dailyPrefix),
 });
 // Business Rules v1.2: a Manager sets one daily window (same on all seven days)
@@ -170,6 +178,25 @@ export const stationHoursResultSchema = z.object({
   updatedAt: z.iso.datetime(),
   changed: z.boolean(),
 });
+// Business Rules v1.3: a Manager sets the no-show grace period through
+// PUT /api/staff/settings/no-show-timeout. Declarative: the same value is a
+// no-op. Refused with CONFLICT/SERVING_TICKET while a ticket is called, so the
+// timer of the ticket at the counter never moves.
+export const noShowTimeoutRequestSchema = z.strictObject({
+  seconds: z
+    .number()
+    .int()
+    .min(COMPETITION_RULES.queue.noShowTimeoutMinSeconds)
+    .max(COMPETITION_RULES.queue.noShowTimeoutMaxSeconds),
+  expectedVersion: z.number().int().nonnegative().optional(),
+});
+export const noShowTimeoutResultSchema = z.object({
+  stationId: stationIdSchema,
+  noShowTimeoutSeconds: z.number().int().min(60).max(600),
+  version: z.number().int().nonnegative(),
+  updatedAt: z.iso.datetime(),
+  changed: z.boolean(),
+});
 // Managers may change the name here; hours use stationHoursRequestSchema.
 export const stationSettingsPatchSchema = z.strictObject({
   name: z.string().min(1).max(120).optional(),
@@ -185,3 +212,5 @@ export type StaffActionResult = z.infer<typeof staffActionResultSchema>;
 export type IssuanceStatus = z.infer<typeof issuanceStatusSchema>;
 export type StationHoursRequest = z.infer<typeof stationHoursRequestSchema>;
 export type StationHoursResult = z.infer<typeof stationHoursResultSchema>;
+export type NoShowTimeoutRequest = z.infer<typeof noShowTimeoutRequestSchema>;
+export type NoShowTimeoutResult = z.infer<typeof noShowTimeoutResultSchema>;

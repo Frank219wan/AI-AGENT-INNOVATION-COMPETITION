@@ -11,6 +11,7 @@ import type {
   StaffQueueSnapshot,
   issuanceControlRequestSchema,
   StationHoursRequest,
+  NoShowTimeoutRequest,
   stationSettingsPatchSchema,
 } from "@/lib/contracts/queue";
 
@@ -39,6 +40,8 @@ interface QueueActions {
   ): Promise<Announcement>;
   // Manager only (Business Rules v1.2). Refused while unfinished tickets exist.
   setHours(request: StationHoursRequest): Promise<void>;
+  // Manager only (Business Rules v1.3). Refused while a ticket is called.
+  setNoShowTimeout(request: NoShowTimeoutRequest): Promise<void>;
 }
 
 export interface QueueClient extends QueueActions {
