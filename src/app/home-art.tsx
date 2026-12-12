@@ -24,6 +24,13 @@ export function HomeArt({ scene }: { scene: "student" | "staff" }) {
             strokeLinejoin="round"
           />
           <path
+            d="M54 88c-9 8-13 21-11 36l3 13"
+            fill="none"
+            stroke="#f4dec9"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <path
             d="m117 101 27 14 29-14m-29 14v29m-15-49 28 14m-28-14v13l9 5v-13"
             fill="none"
             stroke="#f4dec9"
