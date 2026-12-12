@@ -113,8 +113,7 @@
   right: 0.75rem;
   bottom: 0.35rem;
   width: 10.5rem;
-  color: var(--accent);
-  opacity: 0.29;
+  color: #572815;
   pointer-events: none;
 }
 .entryArt svg {
@@ -251,7 +250,6 @@
   .entryArt {
     width: 6rem;
     right: 0.25rem;
-    opacity: 0.27;
   }
   .entryBody {
     max-width: 26ch;
