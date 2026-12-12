@@ -159,6 +159,28 @@ describe("POST /api/agent/consult guards", () => {
 });
 
 describe("POST /api/agent/consult planning", () => {
+  it("still proposes when the clock moves on during the reads (real server timing)", async () => {
+    // Hosted regression: the reads are stamped a few hundred ms after the
+    // consult started, which used to make every snapshot look stale.
+    db.readQueueSummary.mockImplementation(async () => {
+      vi.setSystemTime(new Date(Date.now() + 400));
+      return queue();
+    });
+    const { data } = await (
+      await consult({ stationId, message: "Can I get a ticket now?" })
+    ).json();
+    expect(data.warnings.join(" ")).not.toMatch(/stale/);
+    expect(data.proposal).not.toBeNull();
+  });
+
+  it("caps the suggested collection window at today's closing time", async () => {
+    const { data } = await (
+      await consult({ stationId, message: "I want a ticket" })
+    ).json();
+    // 15:00 KL now, closes 17:00 KL = 09:00Z.
+    expect(data.suggestedWindow.until).toBe("2030-12-24T09:00:00.000Z");
+  });
+
   it("works without any LLM configured and proposes a ticket only when asked", async () => {
     const asked = await consult({ stationId, message: "I want a ticket" });
     expect(asked.status).toBe(200);
