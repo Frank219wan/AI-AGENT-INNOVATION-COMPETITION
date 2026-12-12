@@ -90,7 +90,7 @@
   min-height: 15.5rem;
   padding: 1.6rem;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--accent);
+  border-top: 4px solid color-mix(in srgb, var(--accent) 85%, white);
   border-radius: 1.25rem;
   background: var(--card-bg);
   color: inherit;

@@ -4,7 +4,14 @@ export function HomeArt({ scene }: { scene: "student" | "staff" }) {
       {scene === "student" ? (
         <>
           <path d="M16 145h160v5H16z" />
-          <path d="M35 88c-8 0-12 6-12 15v34c0 5 4 8 9 8h26V91c-8-2-16-3-23-3Z" />
+          <path d="M30 85c-11 0-16 8-16 18v34c0 5 4 8 9 8h35V90c-9-3-19-5-28-5Z" />
+          <path
+            d="M23 88v-7c0-8 14-8 14 0v7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
           <path d="M50 59c0-22 10-34 25-34s26 12 26 34v21c0 6 2 10 6 13-9 3-17-2-19-10-2-7-1-21-1-28H64c0 7 1 21-2 28-3 8-11 13-20 10 5-4 8-9 8-15V59Z" />
           <path
             d="M57 57c0-13 7-22 18-22s18 9 18 22v6c0 13-8 23-18 23S57 76 57 63v-6Z"
@@ -16,7 +23,7 @@ export function HomeArt({ scene }: { scene: "student" | "staff" }) {
           <path d="m116 100 28-13 30 13v33l-30 13-28-13v-33Z" />
           <path d="M68 116h13v29H68z" />
           <path
-            d="m61 85 14 13 14-13m-20 15v13m13-13v13M48 94c0-5 3-9 7-11"
+            d="M21 112h14v20H21z"
             fill="none"
             stroke="#f4dec9"
             strokeWidth="2.5"
@@ -24,11 +31,8 @@ export function HomeArt({ scene }: { scene: "student" | "staff" }) {
             strokeLinejoin="round"
           />
           <path
-            d="M54 88c-9 8-13 21-11 36l3 13"
-            fill="none"
-            stroke="#f4dec9"
-            strokeWidth="5"
-            strokeLinecap="round"
+            d="M55 87c4 9 6 21 6 37h-6c0-15-2-27-5-33l5-4ZM95 87c-4 9-6 21-6 37h6c0-15 2-27 5-33l-5-4Z"
+            fill="#f4dec9"
           />
           <path
             d="m117 101 27 14 29-14m-29 14v29m-15-49 28 14m-28-14v13l9 5v-13"
