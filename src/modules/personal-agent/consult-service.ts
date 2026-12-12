@@ -109,7 +109,7 @@ export async function runPersonalConsult(input: {
       wantsTicket:
         !hasActiveTicket &&
         (input.request.wantsTicket ?? wantsTicketFromMessage(message)),
-      now: at,
+      now,
       readTools: tools,
       question: message,
       locale: input.locale,
