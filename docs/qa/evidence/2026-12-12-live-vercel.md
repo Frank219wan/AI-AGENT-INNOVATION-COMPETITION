@@ -1,6 +1,6 @@
 # Live site QA run, 2026-12-12 (M6)
 
-- **Site:** https://ai-agent-innovation-competition.vercel.app (Vercel), hosted Supabase `parcelflow-dev`
+- **Site:** https://ai-agent-innovation-competition.vercel.app (Vercel), hosted Supabase `parcelflow-dev`. The production URL is now https://parcelflow-ai.vercel.app (the old URL still works); use the new one for future runs.
 - **Level:** L4 live staging
 - **Run by:** M6 Rahma with Claude, through the Claude desktop browser panel. API calls were made from the site's own pages (same origin), with the student browser cookie and the `manager.demo` staff session.
 - **Data:** synthetic only. Test tickets A002–A004 were completed, skipped or cancelled. The test announcement was withdrawn. Pause was resumed. Hours were restored to 14:00–17:00. The queue was left empty and open.
@@ -120,3 +120,11 @@ Result: 9/9 PASS. Waiting tickets expire at 17:00 on the live site and new ticke
 - UI clicks for the staff console (this run used the same APIs the UI calls).
 - 20/50 concurrent issues on the live site (HTTP-15), rate limit (HTTP-12), cross-browser approval (APR-07).
 - Non-manager 403 on hours and no-show settings.
+
+## 7. Updates after the run
+
+| Finding | Status | Fix                                                                                         | Re-check                                                                                                                                                                                        |
+| ------- | ------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1      | Fixed  | PR #35 (student Realtime hints) merged 15:30 MYT, PR #36 ("Realtime connected" label) 15:39 | M1 re-checked on hosted after the merges. M6 re-checked 17:13 MYT on https://parcelflow-ai.vercel.app: `/student` and `/student/assistant` show "Realtime connected", no "not connected" banner |
+| F2      | Fixed  | PR #25 (live Personal Agent on the student UI) merged 15:13 MYT                             | M1: consult, proposal and confirm worked on hosted. M6 17:14 MYT: assistant page loads with the message box and "Live queue guidance", no "not connected" banner                                |
+| F3      | Fixed  | PR #30 staff Withdraw button (merged 10:22 MYT, before the run)                             | Withdraw used in §3                                                                                                                                                                             |
