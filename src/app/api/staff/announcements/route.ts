@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { publishAnnouncementRequestSchema } from "@/lib/contracts/approvals";
-import { publishAnnouncement } from "@/modules/queue/approval-service";
+import {
+  publishAnnouncement,
+  readCurrentAnnouncement,
+} from "@/modules/queue/approval-service";
 import { dataResponse, errorResponse } from "@/modules/queue/http";
 import {
   readStaffJson,
@@ -9,6 +12,21 @@ import {
 } from "@/modules/queue/staff-http";
 
 export const dynamic = "force-dynamic";
+
+// The live announcement for the caller's station (null when none), and whether
+// students can see it today.
+export async function GET(request: Request) {
+  try {
+    const caller = await staffCaller(request);
+    if (caller instanceof NextResponse) return caller;
+    const result = await readCurrentAnnouncement(caller.authUserId);
+    return result.ok
+      ? dataResponse(result.result)
+      : errorResponse(result.code, result.status, result.message);
+  } catch {
+    return staffUnavailable();
+  }
+}
 
 // Publishes exactly the approved text and consumes the approval atomically.
 // Retrying with the same approval returns the original announcement.

@@ -1,5 +1,8 @@
 import { useState } from "react";
-import type { Announcement } from "@/lib/contracts/approvals";
+import type {
+  Announcement,
+  CurrentAnnouncement,
+} from "@/lib/contracts/approvals";
 import { getOperationsAnnouncementText } from "../operations-agent/recommendations";
 import type { StaffOperationsReport } from "../operations-agent/staff-report";
 import { useI18n } from "@/lib/i18n/context";
@@ -108,13 +111,17 @@ export function OperationsPanel({
   demo,
   busy,
   published,
+  live,
   onReview,
+  onWithdraw,
 }: {
   operations: StaffOperationsReport;
   demo: boolean;
   busy: boolean;
   published: Announcement[];
+  live: CurrentAnnouncement | null;
   onReview: (text: string) => void;
+  onWithdraw: (announcement: CurrentAnnouncement) => void;
 }) {
   const { closing, congestion, history, metrics, shiftCounts, waitEstimate } =
     operations;
@@ -129,6 +136,48 @@ export function OperationsPanel({
   return (
     <div className="pf-columns">
       <section className="pf-panel pf-pad">
+        <div className="pf-live-announcement" aria-labelledby="pf-live-title">
+          <h2 id="pf-live-title">{t("Live announcement")}</h2>
+          {live ? (
+            <>
+              <p className="pf-live-meta">
+                {t("Published {time}", {
+                  time: stationTime.format(new Date(live.publishedAt)),
+                })}{" "}
+                ·{" "}
+                {live.visibleToStudents
+                  ? t("Students see it today")
+                  : t("Hidden from students (published on an earlier day)")}
+              </p>
+              <blockquote>{live.text}</blockquote>
+              <div className="pf-form-actions">
+                <button
+                  type="button"
+                  className="pf-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setDraft(live.text);
+                    document.getElementById("pf-draft")?.focus();
+                  }}
+                >
+                  {t("Edit")}
+                </button>
+                <button
+                  type="button"
+                  className="pf-btn"
+                  disabled={busy}
+                  onClick={() => onWithdraw(live)}
+                >
+                  {t("Withdraw")}
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="pf-live-meta">
+              {t("No announcement is live. Students see none.")}
+            </p>
+          )}
+        </div>
         <h2>{t("Announcement draft")}</h2>
         <p>{t("Review the exact text before publishing it to the station.")}</p>
         <form

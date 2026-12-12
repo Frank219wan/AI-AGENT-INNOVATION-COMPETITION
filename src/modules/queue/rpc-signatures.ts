@@ -70,6 +70,9 @@ export const RPC_SIGNATURES = {
     "p_expected_version",
     "p_via_agent",
   ],
+  // Migration 011: live announcement read and direct staff withdrawal.
+  staff_current_announcement: ["p_auth_user_id"],
+  staff_withdraw_announcement: ["p_auth_user_id", "p_announcement_id"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RpcName = keyof typeof RPC_SIGNATURES;
