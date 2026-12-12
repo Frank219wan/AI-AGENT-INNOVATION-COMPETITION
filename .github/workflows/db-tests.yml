@@ -1,0 +1,22 @@
+# M6 (Issue #7): run M1's disposable PostgreSQL suite on every PR and on main.
+# Uses Docker on the GitHub runner only. No Supabase project or secret is used.
+name: DB tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  local-postgres:
+    runs-on: ubuntu-latest # Docker is preinstalled on GitHub-hosted Ubuntu runners
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+          run_install: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration:db
