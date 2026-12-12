@@ -2,8 +2,11 @@ import { z } from "zod";
 import {
   announcementApprovalRequestSchema,
   approvalHandleSchema,
+  currentAnnouncementResultSchema,
   publishAnnouncementRequestSchema,
   publishAnnouncementResultSchema,
+  withdrawAnnouncementRequestSchema,
+  withdrawAnnouncementResultSchema,
 } from "@/lib/contracts/approvals";
 import { apiErrorSchema } from "@/lib/contracts/common";
 import {
@@ -166,6 +169,24 @@ export function createLiveStaffClient(
           "The returned announcement did not match the reviewed text.",
         );
       return announcement;
+    },
+    async currentAnnouncement() {
+      const { announcement } = await request(
+        "/api/staff/announcements",
+        currentAnnouncementResultSchema,
+      );
+      return announcement;
+    },
+    async withdraw(announcementId) {
+      // Withdrawal is idempotent by announcement ID, so one retry is safe.
+      await request(
+        "/api/staff/announcements/withdraw",
+        withdrawAnnouncementResultSchema,
+        {
+          body: withdrawAnnouncementRequestSchema.parse({ announcementId }),
+          retryOnDisconnect: true,
+        },
+      );
     },
     async setHours(input) {
       await request("/api/staff/settings/hours", stationHoursResultSchema, {

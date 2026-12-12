@@ -92,6 +92,7 @@ export function createMockStaffClient(
   let noShowTimeoutSeconds: number = queue.noShowTimeoutSeconds;
   const tickets = createFixtures();
   const approvals = new Map<string, ApprovalHandle>();
+  let live: { id: string; text: string; publishedAt: string } | null = null;
 
   function bump(at: number) {
     version++;
@@ -337,12 +338,23 @@ export function createMockStaffClient(
       requireVersion(request.expectedVersion, version);
       approvals.delete(handle.approvalId);
       bump(at);
-      return {
+      live = {
         id: crypto.randomUUID(),
         text: request.text,
-        status: "published",
         publishedAt: iso(at),
       };
+      return { ...live, status: "published" };
+    },
+    async currentAnnouncement() {
+      return live
+        ? { ...live, status: "published", visibleToStudents: true }
+        : null;
+    },
+    async withdraw(announcementId) {
+      if (live && live.id === announcementId) {
+        live = null;
+        bump(now());
+      }
     },
   };
 }
