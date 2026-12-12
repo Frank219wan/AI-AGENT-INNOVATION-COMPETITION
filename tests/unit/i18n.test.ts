@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseLocale, translate, translateMessage } from "@/lib/i18n/translate";
 import { zh } from "@/lib/i18n/zh";
+import { catalogs } from "@/modules/student/i18n/core";
 
 const root = join(process.cwd(), "src");
 function sourceFiles(dir: string): string[] {
@@ -12,7 +13,13 @@ function sourceFiles(dir: string): string[] {
     return /\.tsx?$/.test(name) ? [path] : [];
   });
 }
-const files = sourceFiles(root).filter((path) => !path.includes("/i18n/"));
+const files = sourceFiles(root).filter(
+  (path) => !path.replaceAll("\\", "/").includes("/i18n/"),
+);
+const usesStudentCatalog = (path: string) =>
+  /import\s*\{[^}]*\buseLocale\b[^}]*\}\s*from ["'][^"']*i18n\/provider["']/.test(
+    readFileSync(path, "utf8"),
+  );
 const literal = String.raw`"((?:[^"\\]|\\.)*)"`;
 const unescape = (value: string) => JSON.parse(`"${value}"`) as string;
 function collect(pattern: string, only?: (path: string) => boolean) {
@@ -49,15 +56,27 @@ const dynamicKeys = [
 ];
 
 describe("i18n dictionary", () => {
-  const uiKeys = collect(String.raw`\b(?:t|msg)\(\s*` + literal);
+  const pattern = String.raw`\b(?:t|msg)\(\s*` + literal;
+  const uiKeys = collect(pattern, (path) => !usesStudentCatalog(path));
+  const studentUiKeys = collect(pattern, usesStudentCatalog);
 
   it("finds the wrapped UI strings", () => {
-    expect(uiKeys.length).toBeGreaterThan(250);
+    expect(uiKeys.length + studentUiKeys.length).toBeGreaterThan(250);
+    expect(studentUiKeys.length).toBeGreaterThan(80);
   });
 
   it("has a Chinese translation for every UI string", () => {
     const missing = [...uiKeys, ...dynamicKeys].filter((key) => !zh[key]);
     expect(missing).toEqual([]);
+    // Keyed student messages use a different dictionary, but retain the same
+    // coverage requirement. Never accept a key solely because it looks keyed.
+    expect(
+      studentUiKeys.filter(
+        (key) =>
+          !Object.hasOwn(catalogs.en, key) ||
+          !Object.hasOwn(catalogs["zh-CN"], key),
+      ),
+    ).toEqual([]);
   });
 
   it("keeps the same placeholders in every translation", () => {

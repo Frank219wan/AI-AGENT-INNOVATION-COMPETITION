@@ -46,6 +46,10 @@ function fixture() {
       return ok({ ticket: state.ticket, token }, 201);
     },
     bootstrap: async () => ok({ ready: true }),
+    agentIssue: async () => {
+      state.active = state.ticket;
+      return ok({ ticket: state.ticket, token }, 201);
+    },
     queue: async () => ok(state.queue),
     cancel: async () => {
       const cancelled: StudentTicket = {
@@ -72,6 +76,8 @@ function fixture() {
       });
     if (url === "/api/tickets" && init?.method === "POST")
       return handlers.issue();
+    if (url === "/api/agent/issue-ticket" && init?.method === "POST")
+      return handlers.agentIssue();
     if (url.endsWith("/cancel")) return handlers.cancel();
     if (url === "/api/tickets/me")
       return state.active ? ok(state.active) : fail("NOT_FOUND", 404);
@@ -494,5 +500,178 @@ describe("Approved student HTTP transport (no real backend)", () => {
     await assertion;
     expect(vi.getTimerCount()).toBe(0);
     expect(api.pendingWriteMessage()).toBeTruthy();
+  });
+});
+
+describe("Live Agent ticket outcome recovery", () => {
+  const approvalId = "11111111-1111-4111-8111-111111111111";
+  const input = (stationId: string, operatingDate: string) => ({
+    stationId,
+    operatingDate,
+    approvalId,
+    approvalExpiresAt: "2026-12-09T07:00:00.000Z",
+    idempotencyKey: "student-agent-logical-request-001",
+  });
+  it("persists only non-secret intent before Agent write and saves the returned ticket and token", async () => {
+    const f = fixture();
+    const api = f.create({ now: () => Date.parse("2026-12-09T06:10:00.000Z") });
+    const request = input(
+      f.state.queue.stationId,
+      f.state.ticket.operatingDate,
+    );
+    f.handlers.agentIssue = async () => {
+      const raw = f.values.get(LIVE_REQUEST_KEY)!;
+      expect(raw).toContain(request.idempotencyKey);
+      expect(raw).not.toContain(approvalId);
+      expect(raw).not.toContain(token);
+      f.state.active = f.state.ticket;
+      return ok({ ticket: f.state.ticket, token }, 201);
+    };
+    const result = await api.issueAgent(request);
+    expect(result.id).toBe(f.state.ticket.id);
+    expect(f.transport.mock.calls.map(([url]) => url)).toEqual([
+      "/api/agent/issue-ticket",
+    ]);
+    expect(JSON.parse(String(f.transport.mock.calls[0][1]?.body))).toEqual({
+      stationId: request.stationId,
+      approvalId,
+    });
+    expect(
+      new Headers(f.transport.mock.calls[0][1]?.headers).get("Idempotency-Key"),
+    ).toBe(request.idempotencyKey);
+    expect(f.values.has(LIVE_REQUEST_KEY)).toBe(false);
+    expect(api.privateTicketLink(result.id)).toContain(token);
+  });
+  it("keeps an unknown write blocked, replays the identical in-memory request, and never calls ordinary issuance", async () => {
+    const f = fixture();
+    const api = f.create({ now: () => Date.parse("2026-12-09T06:10:00.000Z") });
+    const request = input(
+      f.state.queue.stationId,
+      f.state.ticket.operatingDate,
+    );
+    f.handlers.agentIssue = async () => fail("UPSTREAM_UNAVAILABLE", 503);
+    await expect(api.issueAgent(request)).rejects.toMatchObject({
+      code: "OUTCOME_UNKNOWN",
+    });
+    expect(api.pendingWriteMessage()).toContain("unknown outcome");
+    await expect(
+      api.issue({ stationId: request.stationId, idempotencyKey: key }),
+    ).rejects.toMatchObject({ code: "OUTCOME_UNKNOWN" });
+    f.handlers.agentIssue = async () => {
+      f.state.active = f.state.ticket;
+      return ok({ ticket: f.state.ticket, token }, 200);
+    };
+    expect((await api.retryPending()).id).toBe(f.state.ticket.id);
+    expect(f.transport.mock.calls.map(([url]) => url)).toEqual([
+      "/api/agent/issue-ticket",
+      "/api/tickets/me",
+      "/api/agent/issue-ticket",
+    ]);
+    const agentCalls = f.transport.mock.calls.filter(
+      ([url]) => url === "/api/agent/issue-ticket",
+    );
+    expect(
+      agentCalls.map(([, init]) =>
+        new Headers(init?.headers).get("Idempotency-Key"),
+      ),
+    ).toEqual([request.idempotencyKey, request.idempotencyKey]);
+  });
+  it("after reload recovers by read only and never persists or replays approval credentials", async () => {
+    const f = fixture();
+    const options = { now: () => Date.parse("2026-12-09T06:10:00.000Z") };
+    f.handlers.agentIssue = async () => {
+      f.state.active = f.state.ticket;
+      return fail("UPSTREAM_UNAVAILABLE", 503);
+    };
+    await expect(
+      f
+        .create(options)
+        .issueAgent(
+          input(f.state.queue.stationId, f.state.ticket.operatingDate),
+        ),
+    ).rejects.toMatchObject({ code: "OUTCOME_UNKNOWN" });
+    const restored = f.create(options);
+    expect((await restored.retryPending()).id).toBe(f.state.ticket.id);
+    expect(f.transport.mock.calls.map(([url]) => url)).toEqual([
+      "/api/agent/issue-ticket",
+      "/api/tickets/me",
+    ]);
+    expect(restored.pendingWriteMessage()).toBeNull();
+  });
+  it("after reload with no ticket remains blocked and sends no new write", async () => {
+    const f = fixture();
+    const options = { now: () => Date.parse("2026-12-09T06:10:00.000Z") };
+    f.handlers.agentIssue = async () => fail("UPSTREAM_UNAVAILABLE", 503);
+    await expect(
+      f
+        .create(options)
+        .issueAgent(
+          input(f.state.queue.stationId, f.state.ticket.operatingDate),
+        ),
+    ).rejects.toMatchObject({ code: "OUTCOME_UNKNOWN" });
+    const restored = f.create(options);
+    await expect(restored.retryPending()).rejects.toMatchObject({
+      code: "OUTCOME_UNKNOWN",
+    });
+    expect(restored.pendingWriteMessage()).toBeTruthy();
+    expect(f.transport.mock.calls.map(([url]) => url)).toEqual([
+      "/api/agent/issue-ticket",
+      "/api/tickets/me",
+    ]);
+  });
+  it("does not send an Agent write after approval expiry", async () => {
+    const f = fixture();
+    const api = f.create({ now: () => Date.parse("2026-12-09T07:00:00.000Z") });
+    await expect(
+      api.issueAgent(
+        input(f.state.queue.stationId, f.state.ticket.operatingDate),
+      ),
+    ).rejects.toMatchObject({ code: "APPROVAL_EXPIRED" });
+    expect(f.transport).not.toHaveBeenCalled();
+    expect(f.values.size).toBe(0);
+  });
+  it("surfaces consumed approval without claiming success or sending another ticket request", async () => {
+    const f = fixture();
+    const api = f.create({ now: () => Date.parse("2026-12-09T06:10:00.000Z") });
+    f.handlers.agentIssue = async () =>
+      Response.json(
+        {
+          error: {
+            code: "APPROVAL_EXPIRED",
+            message: "not displayed",
+            requestId: "synthetic",
+            details: { reason: "APPROVAL_USED" },
+          },
+        },
+        { status: 409 },
+      );
+    await expect(
+      api.issueAgent(
+        input(f.state.queue.stationId, f.state.ticket.operatingDate),
+      ),
+    ).rejects.toMatchObject({ code: "APPROVAL_USED" });
+    expect(f.state.active).toBeNull();
+    expect(api.pendingWriteMessage()).toBeNull();
+    expect(f.transport.mock.calls.map(([url]) => url)).toEqual([
+      "/api/agent/issue-ticket",
+    ]);
+  });
+  it("honors Retry-After and leaves the same Agent request pending", async () => {
+    const f = fixture();
+    const now = Date.parse("2026-12-09T06:10:00.000Z");
+    const api = f.create({ now: () => now });
+    f.handlers.agentIssue = async () =>
+      fail("RATE_LIMITED", 429, { "Retry-After": "12" });
+    await expect(
+      api.issueAgent(
+        input(f.state.queue.stationId, f.state.ticket.operatingDate),
+      ),
+    ).rejects.toMatchObject({ code: "RATE_LIMITED", retryAt: now + 12000 });
+    await expect(api.retryPending()).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+    });
+    expect(f.transport.mock.calls.map(([url]) => url)).toEqual([
+      "/api/agent/issue-ticket",
+    ]);
   });
 });

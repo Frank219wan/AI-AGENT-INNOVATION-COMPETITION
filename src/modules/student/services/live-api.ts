@@ -38,6 +38,13 @@ const pendingSchema = z.discriminatedUnion("kind", [
     retryAt: z.number().optional(),
   }),
   z.object({
+    kind: z.literal("agent_issue"),
+    key: idempotencyKeySchema,
+    stationId: z.uuid(),
+    operatingDate: z.iso.date(),
+    retryAt: z.number().optional(),
+  }),
+  z.object({
     kind: z.literal("cancel"),
     key: idempotencyKeySchema,
     ticketId: z.uuid(),
@@ -47,9 +54,10 @@ const pendingSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 type Pending = z.infer<typeof pendingSchema>;
+type OrdinaryPending = Exclude<Pending, { kind: "agent_issue" }>;
 const signatureOf = (record: Pending) =>
   JSON.stringify(
-    record.kind === "issue"
+    record.kind === "issue" || record.kind === "agent_issue"
       ? [record.kind, record.key, record.stationId]
       : [
           record.kind,
@@ -98,6 +106,13 @@ export class LiveStudentApi implements StudentApi {
   private invalidPrivateLink = false;
   private known: StudentTicket | null = null;
   private inFlight?: { signature: string; promise: Promise<StudentTicket> };
+  // The approval handle is deliberately memory-only. A reload can recover a
+  // committed ticket by reading, but cannot replay an approval credential.
+  private agentReplay: {
+    approvalId: string;
+    expiresAt: number;
+    key: string;
+  } | null = null;
   private readonly now: () => number;
   constructor(private readonly options: LiveApiOptions) {
     this.now = options.now ?? Date.now;
@@ -120,9 +135,11 @@ export class LiveStudentApi implements StudentApi {
     if (this.journalBroken)
       return "Request recovery storage cannot be verified. New writes are blocked; use browser/private-link recovery and ask for help.";
     if (!this.pending) return null;
-    return this.pending.kind === "issue"
-      ? "A confirmed ticket request still needs a verified outcome. Retry that same request, not a new ticket."
-      : "A cancellation still needs a verified outcome. Retry that same cancellation before any new write.";
+    return this.pending.kind === "agent_issue"
+      ? "An Agent ticket write has an unknown outcome. Recover the ticket before any new request; a refreshed page cannot replay its approval."
+      : this.pending.kind === "issue"
+        ? "A confirmed ticket request still needs a verified outcome. Retry that same request, not a new ticket."
+        : "A cancellation still needs a verified outcome. Retry that same cancellation before any new write.";
   }
   private save(record: Pending | null) {
     try {
@@ -182,7 +199,10 @@ export class LiveStudentApi implements StudentApi {
             retryAt,
           );
         throw new StudentError(
-          code,
+          parsed.success &&
+            parsed.data.error.details?.reason === "APPROVAL_USED"
+            ? "APPROVAL_USED"
+            : code,
           (messages[code] ??
             "The service rejected this request. Refresh before retrying.") +
             (retryAt ? ` Retry after ${Math.ceil(seconds)} seconds.` : ""),
@@ -306,6 +326,143 @@ export class LiveStudentApi implements StudentApi {
       key: input.idempotencyKey,
     });
   }
+  issueAgent(input: {
+    stationId: string;
+    operatingDate: string;
+    approvalId: string;
+    approvalExpiresAt: string;
+    idempotencyKey: string;
+  }): Promise<StudentTicket> {
+    const record: Pending = {
+      kind: "agent_issue",
+      stationId: input.stationId,
+      operatingDate: input.operatingDate,
+      key: input.idempotencyKey,
+    };
+    const signature = signatureOf(record);
+    if (this.inFlight)
+      return this.inFlight.signature === signature
+        ? this.inFlight.promise
+        : Promise.reject(
+            new StudentError("CONFLICT", "Another write is still running."),
+          );
+    if (this.journalBroken || this.pending)
+      return Promise.reject(
+        new StudentError(
+          "OUTCOME_UNKNOWN",
+          this.pendingWriteMessage() ?? "A previous request must be recovered.",
+        ),
+      );
+    const operation = this.submitAgent(
+      record,
+      input.approvalId,
+      input.approvalExpiresAt,
+    ).finally(() => {
+      this.inFlight = undefined;
+    });
+    this.inFlight = { signature, promise: operation };
+    return operation;
+  }
+  private async submitAgent(
+    record: Extract<Pending, { kind: "agent_issue" }>,
+    approvalId: string,
+    expiresAt: string,
+  ): Promise<StudentTicket> {
+    if (this.now() >= Date.parse(expiresAt))
+      throw new StudentError(
+        "APPROVAL_EXPIRED",
+        "This approval expired. Ask for a fresh proposal.",
+      );
+    this.save(record); // Non-secret intent only, before the HTTP write.
+    this.agentReplay = {
+      approvalId,
+      expiresAt: Date.parse(expiresAt),
+      key: record.key,
+    };
+    return this.sendAgent(record, approvalId);
+  }
+  private async sendAgent(
+    record: Extract<Pending, { kind: "agent_issue" }>,
+    approvalId: string,
+  ): Promise<StudentTicket> {
+    try {
+      const result = await this.request(
+        "/api/agent/issue-ticket",
+        issueTicketResponseSchema,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": record.key,
+          },
+          body: JSON.stringify({ stationId: record.stationId, approvalId }),
+        },
+        true,
+      );
+      if (result.ticket.operatingDate !== record.operatingDate)
+        throw new StudentError(
+          "OUTCOME_UNKNOWN",
+          "The Agent ticket result did not match the confirmed operating day. Recover before another write.",
+        );
+      this.token = result.token;
+      this.tokenTicketId = result.ticket.id;
+      this.known = result.ticket;
+      this.agentReplay = null;
+      try {
+        this.save(null);
+      } catch {
+        this.pending = null;
+      }
+      return result.ticket;
+    } catch (error) {
+      if (
+        error instanceof StudentError &&
+        error.code !== "OUTCOME_UNKNOWN" &&
+        error.code !== "RATE_LIMITED"
+      ) {
+        this.agentReplay = null;
+        this.save(null);
+      } else if (error instanceof StudentError && error.retryAt) {
+        this.save({ ...record, retryAt: error.retryAt });
+      }
+      throw error;
+    }
+  }
+  private async recoverAgent(
+    record: Extract<Pending, { kind: "agent_issue" }>,
+  ): Promise<StudentTicket> {
+    if (record.retryAt && this.now() < record.retryAt)
+      throw new StudentError(
+        "RATE_LIMITED",
+        "Wait for Retry-After before recovery.",
+        record.retryAt,
+      );
+    try {
+      const ticket = await this.request("/api/tickets/me", ticketViewSchema);
+      if (ticket.operatingDate === record.operatingDate && isActive(ticket)) {
+        this.known = ticket;
+        this.agentReplay = null;
+        try {
+          this.save(null);
+        } catch {
+          this.pending = null;
+        }
+        return ticket;
+      }
+    } catch (error) {
+      if (!(error instanceof StudentError && error.code === "NOT_FOUND"))
+        throw error;
+    }
+    if (
+      this.agentReplay?.key === record.key &&
+      this.now() < this.agentReplay.expiresAt
+    )
+      return this.sendAgent(record, this.agentReplay.approvalId);
+    throw new StudentError(
+      "OUTCOME_UNKNOWN",
+      "No Agent ticket was recovered. Keep this request blocked; ask support to verify the outcome before trying again.",
+    );
+  }
   cancel(input: { ticketId: string; expectedVersion: number }) {
     const record =
       this.pending?.kind === "cancel" &&
@@ -330,10 +487,27 @@ export class LiveStudentApi implements StudentApi {
           "No original request is available to replay. Refresh browser recovery.",
         ),
       );
-    return this.execute(this.pending);
-  }
-  private execute(record: Pending): Promise<StudentTicket> {
+    if (this.pending.kind !== "agent_issue") return this.execute(this.pending);
+    const record = this.pending;
     const signature = signatureOf(record);
+    if (this.inFlight)
+      return this.inFlight.signature === signature
+        ? this.inFlight.promise
+        : Promise.reject(
+            new StudentError("CONFLICT", "Another write is still running."),
+          );
+    const operation = this.recoverAgent(record).finally(() => {
+      this.inFlight = undefined;
+    });
+    this.inFlight = { signature, promise: operation };
+    return operation;
+  }
+  private execute(record: OrdinaryPending): Promise<StudentTicket> {
+    const signature = signatureOf(record);
+    if (this.pending?.kind === "agent_issue")
+      return Promise.reject(
+        new StudentError("OUTCOME_UNKNOWN", this.pendingWriteMessage()!),
+      );
     if (this.inFlight)
       return this.inFlight.signature === signature
         ? this.inFlight.promise
@@ -354,7 +528,7 @@ export class LiveStudentApi implements StudentApi {
     this.inFlight = { signature, promise: operation };
     return operation;
   }
-  private async submit(record: Pending): Promise<StudentTicket> {
+  private async submit(record: OrdinaryPending): Promise<StudentTicket> {
     if (record.retryAt && this.now() < record.retryAt)
       throw new StudentError(
         "RATE_LIMITED",

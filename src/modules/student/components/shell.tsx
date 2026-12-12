@@ -1,21 +1,17 @@
 "use client";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useI18n } from "@/lib/i18n/context";
-import { LanguageToggle } from "@/lib/i18n/language-toggle";
 import { HomeLink } from "@/components/home-link";
-import { msg } from "@/lib/i18n/translate";
 import { useStudent, useStudentAction } from "../hooks/use-student";
-import { formatTime } from "../utilities/time";
+import { LocaleSwitcher, useLocale } from "../i18n/provider";
+import type { MessageKey } from "../i18n/types";
 import { Icon, type IconName } from "./icon";
 import styles from "../student.module.css";
-
-const links: { href: string; label: string; icon: IconName }[] = [
-  { href: "/student", label: msg("Home"), icon: "home" },
-  { href: "/student/ticket", label: msg("My Ticket"), icon: "ticket" },
-  { href: "/student/assistant", label: msg("AI Assistant"), icon: "spark" },
+import { isMessageKey } from "../i18n/core";
+const links: { href: string; key: MessageKey; icon: IconName }[] = [
+  { href: "/student", key: "nav.home", icon: "home" },
+  { href: "/student/ticket", key: "nav.ticket", icon: "ticket" },
 ];
 export function StudentShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -31,8 +27,12 @@ export function StudentShell({ children }: { children: ReactNode }) {
     api,
     href,
   } = useStudent();
+  const { t, feedback, time } = useLocale();
   const recovery = useStudentAction();
-  const { t, tm } = useI18n();
+  function scenarioLabel(value: string) {
+    const key = "scenario." + value;
+    return isMessageKey(key) ? t(key) : t("demo.scenario");
+  }
   const nav = links.map((link) => (
     <Link
       key={link.href}
@@ -40,215 +40,138 @@ export function StudentShell({ children }: { children: ReactNode }) {
       aria-current={pathname === link.href ? "page" : undefined}
       className={pathname === link.href ? styles.navActive : styles.navLink}
     >
-      <Icon name={link.icon} />
-      <span>{t(link.label)}</span>
-      {link.icon === "spark" && <small>AI</small>}
+      <Icon name={link.icon} size={20} />
+      <span>{t(link.key)}</span>
     </Link>
   ));
   return (
     <div className={styles.app}>
       <a className={styles.skipLink} href="#student-main">
-        {t("Skip to content")}
+        {t("skip")}
       </a>
-      <aside className={styles.sidebar}>
-        <Link href={href("/student")} className={styles.brand}>
-          <span className={styles.logoMark}>
-            <Icon name="box" size={26} />
-          </span>
-          <span>
-            ParcelFlow<span className={styles.brandAi}>AI</span>
-            <small>{t("YOUR CAMPUS. IN FLOW.")}</small>
-          </span>
-        </Link>
-        <div className={styles.workspaceLabel}>{t("STUDENT SPACE")}</div>
-        <nav aria-label={t("Student navigation")} className={styles.desktopNav}>
-          {nav}
-        </nav>
-        <div className={styles.sidebarNote}>
-          <span className={styles.miniSpark}>
-            <Icon name="spark" />
-          </span>
-          <strong>{t("A little less waiting.")}</strong>
-          <p>
-            {t("A little more campus life.")}
-            <br />
-            {t("Plan your pickup with AI.")}
-          </p>
-          <Link href={href("/student/assistant")}>
-            {t("Meet your assistant")} <Icon name="arrow" size={16} />
-          </Link>
-        </div>
-        <div className={styles.sidebarFooter}>
-          <Icon name="shield" size={17} />
-          <span>
-            {t("No account needed")}
-            <small>{t("One browser. One active ticket.")}</small>
-          </span>
-        </div>
-      </aside>
-      <div className={styles.workspace}>
-        <header className={styles.topbar}>
-          <span className={styles.breadcrumb}>
-            {t("Student space")} <span>/</span>{" "}
-            {t(links.find((link) => link.href === pathname)?.label ?? "Home")}
-          </span>
-          <span className={styles.topActions}>
-            <HomeLink />
-            <LanguageToggle />
-            <span className={styles.demoBadge}>
-              <span /> {demo ? t("Synthetic demo") : t("Student space")}
-            </span>
-          </span>
-        </header>
-        <div className={styles.mobileBrand}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
           <Link href={href("/student")} className={styles.brand}>
-            <span className={styles.logoMark}>
-              <Icon name="box" />
+            <span className={styles.brandMark}>
+              <Icon name="box" size={22} />
             </span>
-            <span>
-              ParcelFlow<span className={styles.brandAi}>AI</span>
-            </span>
+            ParcelFlow <span>AI</span>
           </Link>
-          <span className={styles.topActions}>
-            <HomeLink />
-            <LanguageToggle />
-            <span className={styles.demoBadge}>
-              {demo ? t("DEMO") : t("STUDENT")}
-            </span>
-          </span>
+          <nav aria-label={t("nav.desktop")} className={styles.desktopNav}>
+            {nav}
+          </nav>
+          <HomeLink />
+          <LocaleSwitcher />
         </div>
-        <main id="student-main" className={styles.main}>
-          {confirmedWrite && (
-            <div className={styles.warningBanner} role="status">
-              {confirmedWrite.status === "cancelled"
-                ? t("Cancellation confirmed for {ticket}.", {
-                    ticket: confirmedWrite.displayNumber,
-                  })
-                : t("Ticket {ticket} is confirmed.", {
-                    ticket: confirmedWrite.displayNumber,
-                  })}{" "}
+      </header>
+      <main id="student-main" className={styles.main}>
+        {demo && (
+          <p className={styles.demoLabel}>
+            <span />
+            {t("demo.label")}
+          </p>
+        )}
+        {confirmedWrite && (
+          <div className={styles.warningBanner} role="status">
+            {t(
+              confirmedWrite.status === "cancelled"
+                ? "write.cancel"
+                : "write.issue",
+              { number: confirmedWrite.displayNumber },
+            )}{" "}
+            {t("write.unverified")}
+          </div>
+        )}
+        {uncertainWrite && (
+          <div className={styles.warningBanner} role="status">
+            <span>
+              {feedback(uncertainWrite)} {t("write.unknown")}
+            </span>
+            <button
+              disabled={loading || recovery.busy}
+              onClick={() => {
+                if (api.retryPending)
+                  void recovery.run(async () =>
+                    sync.acceptTicket(await api.retryPending!()),
+                  );
+                else void sync.refresh();
+              }}
+            >
               {t(
-                "Queue updates are temporarily unverified. Your confirmed result is preserved; retry refresh if needed.",
-              )}
-            </div>
-          )}
-          {uncertainWrite && (
-            <div className={styles.warningBanner} role="status">
-              {tm(uncertainWrite)}{" "}
-              {t("No success has been assumed. Do not request another ticket.")}{" "}
-              <button
-                disabled={loading || recovery.busy}
-                onClick={() => {
-                  if (api.retryPending)
-                    void recovery.run(async () =>
-                      sync.acceptTicket(await api.retryPending!()),
-                    );
-                  else void sync.refresh();
-                }}
-              >
-                {recovery.busy
-                  ? t("Recovering…")
+                recovery.busy
+                  ? "retry.busy"
                   : api.retryPending
-                    ? t("Retry same request")
-                    : t("Retry recovery")}
-              </button>
-            </div>
-          )}
-          {recovery.error && (
-            <p className={styles.errorBanner} role="alert">
-              {tm(recovery.error)}
-            </p>
-          )}
-          {error && (
-            <div className={styles.errorBanner} role="alert">
-              <span>
-                {tm(error)} {snapshot && t("Displayed data may be stale.")}
-              </span>
-              <button onClick={() => void sync.refresh()} disabled={loading}>
-                {t("Retry refresh")}
-              </button>
-            </div>
-          )}
-          {!connected && (
-            <div className={styles.warningBanner} role="status">
-              {demo
-                ? t(
-                    "Connection interrupted. Data may be stale. Visible ticket pages refresh every 10 seconds.",
-                  )
-                : t(
-                    "Live Realtime is not connected. Use HTTP refresh; visible ticket pages poll every 10 seconds. No simulated events are presented as live updates.",
-                  )}
-            </div>
-          )}
-          {demo && snapshot && !snapshot.persistenceAvailable && (
-            <div className={styles.warningBanner}>
-              {t(
-                "Browser storage is unavailable. This synthetic ticket lasts only for this session; refresh recovery is unavailable.",
+                    ? "retry.same"
+                    : "retry.recovery",
               )}
-            </div>
-          )}
-          {children}
-          <footer className={styles.pageFooter}>
-            <span>{t("Made for the moments between classes.")}</span>
-            <span>{t("ParcelFlow AI · Campus collection")}</span>
-          </footer>
-          {demo && (
-            <details className={styles.demoControls}>
-              <summary>
-                {t("Synthetic demo controls")}{" "}
-                <span>
-                  {snapshot ? formatTime(snapshot.asOf) : t("Loading")} MYT
-                </span>
-              </summary>
-              <p>
-                {t(
-                  "Local synthetic snapshots only. No real queue, AI provider or credentials. The demo clock progresses independently of your system time.",
-                )}
-              </p>
-              <form
-                action={pathname}
-                method="get"
-                className={styles.scenarioForm}
-              >
-                <label>
-                  {t("Scenario")}{" "}
-                  <select
-                    aria-label={t("Demo scenario")}
-                    name="demo"
-                    defaultValue={demo.scenario}
-                  >
-                    {demo.scenarios.map((value) => (
-                      <option key={value} value={value}>
-                        {value.replaceAll("-", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="submit">{t("Load snapshot")}</button>
-              </form>
-              <div>
-                <button onClick={() => demo.setConnected(!connected)}>
-                  {connected ? t("Disconnect demo") : t("Reconnect demo")}
-                </button>
-                <button onClick={() => demo.sendHint()}>
-                  {t("Send update hint")}
-                </button>
-                <button
-                  onClick={() => {
-                    demo.reset();
-                  }}
+            </button>
+          </div>
+        )}
+        {recovery.error && (
+          <p className={styles.errorBanner} role="alert">
+            {feedback(recovery.error)}
+          </p>
+        )}
+        {error && (
+          <div className={styles.errorBanner} role="alert">
+            <span>
+              {feedback(error)} {snapshot && t("freshness.stale")}
+            </span>
+            <button onClick={() => void sync.refresh()} disabled={loading}>
+              {t("retry.read")}
+            </button>
+          </div>
+        )}
+        {!connected && (
+          <p className={styles.connectionNotice} role="status">
+            <Icon name="wifi" size={16} />
+            {t(demo ? "connection.offline" : "connection.live")}
+          </p>
+        )}
+        {demo && snapshot && !snapshot.persistenceAvailable && (
+          <p className={styles.warningBanner}>{t("storage.memory")}</p>
+        )}
+        {children}
+        <footer className={styles.pageFooter}>{t("footer")}</footer>
+        {demo && (
+          <details className={styles.demoControls}>
+            <summary>
+              {t("demo.controls")}{" "}
+              <span>{snapshot ? time(snapshot.asOf) : t("loading")} MYT</span>
+            </summary>
+            <p>{t("demo.description")}</p>
+            <form
+              action={pathname}
+              method="get"
+              className={styles.scenarioForm}
+            >
+              <label>
+                {t("demo.scenario")}{" "}
+                <select
+                  aria-label={t("demo.scenario")}
+                  name="demo"
+                  defaultValue={demo.scenario}
                 >
-                  {t("Reset this scenario")}
-                </button>
-              </div>
-            </details>
-          )}
-        </main>
-      </div>
-      <nav
-        aria-label={t("Mobile student navigation")}
-        className={styles.mobileNav}
-      >
+                  {demo.scenarios.map((value) => (
+                    <option key={value} value={value}>
+                      {scenarioLabel(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit">{t("demo.load")}</button>
+            </form>
+            <div className={styles.demoActions}>
+              <button onClick={() => demo.setConnected(!connected)}>
+                {t(connected ? "demo.disconnect" : "demo.reconnect")}
+              </button>
+              <button onClick={() => demo.sendHint()}>{t("demo.hint")}</button>
+              <button onClick={() => demo.reset()}>{t("demo.reset")}</button>
+            </div>
+          </details>
+        )}
+      </main>
+      <nav aria-label={t("nav.mobile")} className={styles.mobileNav}>
         {nav}
       </nav>
     </div>

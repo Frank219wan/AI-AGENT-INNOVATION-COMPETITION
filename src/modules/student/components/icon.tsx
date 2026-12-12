@@ -12,8 +12,10 @@ export type IconName =
   | "send"
   | "shield"
   | "chevron"
-  | "wifi";
+  | "wifi"
+  | "info";
 const paths: Record<IconName, string> = {
+  info: "M12 8v5m0 4h.01m9-5a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   box: "m12 3 9 5v8l-9 5-9-5V8l9-5Zm0 0v9m-9-4 9 4 9-4m-9 4v9M7.5 5.5l9 5",
   home: "m3 10 9-7 9 7v10H3V10Zm6 10v-7h6v7",
   ticket: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5Zm12 0v3m0 3v2m0 3v3",

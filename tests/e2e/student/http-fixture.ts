@@ -11,6 +11,7 @@ export async function httpFixture(page: Page) {
     active: null as TicketView | null,
     historical: null as TicketView | null,
     readsFail: false,
+    operatingHours: structuredClone(DEFAULT_STATION_SETTINGS.operatingHours),
     writes: [] as {
       path: string;
       body: unknown;
@@ -90,6 +91,7 @@ export async function httpFixture(page: Page) {
           ...state.queue,
           name: state.queue.stationName,
           timezone: "Asia/Kuala_Lumpur",
+          operatingHours: state.operatingHours,
         });
       if (path === "/api/tickets/me")
         return state.active

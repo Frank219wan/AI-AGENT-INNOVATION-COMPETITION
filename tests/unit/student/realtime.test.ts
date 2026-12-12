@@ -200,3 +200,40 @@ describe("Student refresh lifecycle", () => {
     expect(sync.getSnapshot().snapshot?.queue.version).toBe(22);
   });
 });
+
+describe("server-configured operating boundaries", () => {
+  it.each(["15:00", "18:00"])(
+    "replaces the initial default boundary with %s and cleans its timer",
+    async (closes) => {
+      const hour = Number(closes.slice(0, 2));
+      const time =
+        "2026-12-10T" + String(hour - 1).padStart(2, "0") + ":59:50+08:00";
+      const f = await setup(time);
+      const initial = await f.mock.read();
+      f.read.mockImplementation(async () => ({
+        ...initial,
+        hours: { timezone: "Asia/Kuala_Lumpur", opens: "09:00", closes },
+        queue: {
+          ...initial.queue,
+          operatingStatus:
+            Date.now() >= Date.parse("2026-12-10T" + closes + ":00+08:00")
+              ? "closed"
+              : "open",
+        },
+      }));
+      f.setTicketPage(false);
+      f.sync.start();
+      await flush();
+      expect(f.read).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(10_029);
+      expect(f.read).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2);
+      expect(f.read).toHaveBeenCalledTimes(2);
+      expect(f.sync.getSnapshot().snapshot?.queue.operatingStatus).toBe(
+        "closed",
+      );
+      f.sync.stop();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+});

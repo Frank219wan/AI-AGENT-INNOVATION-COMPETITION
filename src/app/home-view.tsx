@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
 import { LanguageToggle } from "@/lib/i18n/language-toggle";
 import { msg } from "@/lib/i18n/translate";
+import { HomeArt } from "./home-art";
 import styles from "./home.module.css";
 
 export type StationStatus = {
@@ -49,7 +50,18 @@ export function HomeView({ status }: { status: StationStatus | null }) {
       <header className={styles.header}>
         <span className={styles.brand}>
           <span className={styles.logo} aria-hidden="true">
-            P
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m12 3 9 5v8l-9 5-9-5V8l9-5Zm0 0v9m-9-4 9 4 9-4m-9 4v9M7.5 5.5l9 5" />
+            </svg>
           </span>
           ParcelFlow AI
         </span>
@@ -77,6 +89,9 @@ export function HomeView({ status }: { status: StationStatus | null }) {
             className={`${styles.entry} ${styles.student}`}
             data-testid="home-student-link"
           >
+            <span className={styles.entryArt}>
+              <HomeArt scene="student" />
+            </span>
             <span className={styles.entryRole}>{t("For students")}</span>
             <span className={styles.entryTitle}>{t("Student Space")}</span>
             <span className={styles.entryBody}>
@@ -93,6 +108,9 @@ export function HomeView({ status }: { status: StationStatus | null }) {
             className={`${styles.entry} ${styles.staff}`}
             data-testid="home-staff-link"
           >
+            <span className={styles.entryArt}>
+              <HomeArt scene="staff" />
+            </span>
             <span className={styles.entryRole}>{t("For station staff")}</span>
             <span className={styles.entryTitle}>{t("Staff Console")}</span>
             <span className={styles.entryBody}>
