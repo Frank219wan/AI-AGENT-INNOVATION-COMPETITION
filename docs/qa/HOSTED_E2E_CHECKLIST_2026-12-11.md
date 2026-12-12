@@ -10,12 +10,12 @@
 - [ ] Hosted URL from M1: `__________________`
 - [ ] Commit deployed (ask M1, or read `GET /api/health` if it shows a version): `________`
 - [ ] Staff test login received from M1 (keep it private, never in screenshots or this file)
-- [ ] Three browser windows ready:
+- [x] Three browser windows ready:
   - **Student A:** phone, or Chrome narrow window
   - **Student B:** Edge or a private window, so it gets a separate cookie
   - **Staff:** laptop, normal window
-- [ ] Screen recorder ready (Windows: Win+Alt+R in Xbox Game Bar), and a folder `docs/qa/evidence/2026-12-11-hosted/` for screenshots
-- [ ] Before 14:00, Student A opens the site: hours show 2:00–5:00 PM, and **Get a Ticket** is refused or disabled as closed (HTTP-13)
+- [x] Screen recorder ready (Windows: Win+Alt+R in Xbox Game Bar), and a folder `docs/qa/evidence/2026-12-11-hosted/` for screenshots
+- [ ] Before 14:00, Student A opens the site: hours show 2:00–5:00 PM, and **Get a Ticket** is refused or disabled as closed (HTTP-13) NOT RUN (started 14:23)
 
 For each row, write **PASS**, **FAIL** or **NOT RUN**. Add the time and a screenshot name. For a FAIL, also write what you saw and tell the owner.
 
