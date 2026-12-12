@@ -129,6 +129,12 @@ async function openLiveOperations(
       reads.push(authorization);
       return route.fulfill({ json: { data: snapshot(version, waitingCount) } });
     }
+    if (request.method() === "GET" && path === "/api/staff/announcements") {
+      reads.push(authorization);
+      return route.fulfill({
+        json: { data: { announcement: null, queueVersion: version } },
+      });
+    }
     if (request.method() !== "POST") return route.abort();
     const body = request.postDataJSON() as Record<string, unknown>;
     writes.push({ path, body, authorization });

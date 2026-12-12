@@ -12,7 +12,10 @@ import { COMPETITION_RULES } from "@/lib/business-rules";
 import { subscribeQueueUpdates } from "@/lib/realtime/queue-updates";
 import { createLiveStaffClient } from "./live-client";
 import { getStaffAuth } from "./staff-auth";
-import type { Announcement } from "@/lib/contracts/approvals";
+import type {
+  Announcement,
+  CurrentAnnouncement,
+} from "@/lib/contracts/approvals";
 import type { StaffAction, StaffQueueSnapshot } from "@/lib/contracts/queue";
 import { getStaffOperationsReport } from "@/modules/operations-agent/staff-report";
 import { StaffClientError, type StaffClient, type StaffRole } from "./client";
@@ -20,6 +23,8 @@ import { createMockStaffClient } from "./mock-client";
 import { Icon } from "./icons";
 import { useI18n } from "@/lib/i18n/context";
 import { LanguageToggle } from "@/lib/i18n/language-toggle";
+import { HomeLink } from "@/components/home-link";
+import Link from "next/link";
 import { OperationsPanel, OperationsPreview } from "./operations-panel";
 import {
   CurrentTicket,
@@ -39,7 +44,8 @@ type Confirmation =
       stationName: string;
       operatingDate: string;
       version: number;
-    };
+    }
+  | { type: "withdraw"; announcementId: string; text: string };
 const views = [
   {
     id: "overview",
@@ -66,6 +72,7 @@ const titles = {
   pause: "Pause ticket issuance?",
   complete: "Confirm parcel pickup",
   announcement: "Review announcement",
+  withdraw: "Withdraw announcement?",
 };
 const { timezone } = COMPETITION_RULES.station;
 // Business Rules v1.2: a manager sets one daily window. Older servers omit it,
@@ -96,7 +103,7 @@ const viewDefinitions = views;
 function Brand() {
   const { t } = useI18n();
   return (
-    <div className="pf-brand">
+    <Link href="/" className="pf-brand" title={t("Back to home")}>
       <span className="pf-brand-mark">
         <Icon name="box" size={25} />
       </span>
@@ -106,7 +113,7 @@ function Brand() {
         </strong>
         <small>{t("Staff Console")}</small>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -144,7 +151,10 @@ function StaffLogin({
   return (
     <main className="pf-login">
       <div className="pf-login-card">
-        <LanguageToggle className="pf-login-lang" />
+        <div className="pf-login-top">
+          <HomeLink />
+          <LanguageToggle />
+        </div>
         <Brand />
         <div className="pf-login-illustration" aria-hidden="true" />
         <h1>{t("Staff sign-in")}</h1>
@@ -274,6 +284,16 @@ function ConfirmDialog({
             <blockquote>{confirmation.text}</blockquote>
           </>
         )}
+        {confirmation.type === "withdraw" && (
+          <>
+            <p>
+              {t(
+                "Students will stop seeing this announcement. Nothing replaces it.",
+              )}
+            </p>
+            <blockquote>{confirmation.text}</blockquote>
+          </>
+        )}
         <div className="pf-form-actions">
           <button className="pf-btn" type="button" onClick={onClose}>
             {t("Cancel")}
@@ -288,7 +308,9 @@ function ConfirmDialog({
               ? t("Pause issuance")
               : confirmation.type === "complete"
                 ? t("Confirm pickup")
-                : t("Approve and publish")}
+                : confirmation.type === "withdraw"
+                  ? t("Withdraw")
+                  : t("Approve and publish")}
           </button>
         </div>
       </form>
@@ -386,18 +408,111 @@ function HoursSettings({
   );
 }
 
+function noShowSecondsOf(snapshot: StaffQueueSnapshot) {
+  return (
+    snapshot.noShowTimeoutSeconds ??
+    COMPETITION_RULES.queue.noShowTimeoutSeconds
+  );
+}
+
+function NoShowSettings({
+  snapshot,
+  busy,
+  onSaveNoShow,
+}: {
+  snapshot: StaffQueueSnapshot;
+  busy: boolean;
+  onSaveNoShow: (seconds: number, version: number) => void;
+}) {
+  const { noShowTimeoutMinSeconds: min, noShowTimeoutMaxSeconds: max } =
+    COMPETITION_RULES.queue;
+  const current = noShowSecondsOf(snapshot);
+  const [edit, setEdit] = useState<{ value: string; version: number } | null>(
+    null,
+  );
+  const value = edit?.value ?? String(current);
+  const seconds = Number(value);
+  const invalid =
+    value.trim() === "" ||
+    !Number.isInteger(seconds) ||
+    seconds < min ||
+    seconds > max;
+  const unchanged = !invalid && seconds === current;
+  const serving = Boolean(snapshot.current);
+  const { t } = useI18n();
+  return (
+    <form
+      className="pf-form pf-hours-form"
+      aria-label={t("No-show wait")}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (invalid || unchanged) return;
+        onSaveNoShow(seconds, edit?.version ?? snapshot.version);
+        setEdit(null);
+      }}
+    >
+      <h3>{t("No-show wait")}</h3>
+      <div className="pf-hours-row">
+        <label>
+          {t("Seconds before staff can skip ({min}–{max})", { min, max })}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={min}
+            max={max}
+            step={1}
+            required
+            value={value}
+            onChange={(e) =>
+              setEdit({
+                value: e.target.value,
+                version: edit?.version ?? snapshot.version,
+              })
+            }
+          />
+        </label>
+      </div>
+      {invalid ? (
+        <p role="alert">
+          {t("Enter a whole number from {min} to {max}.", { min, max })}
+        </p>
+      ) : serving ? (
+        <p>
+          {t(
+            "Complete or skip the ticket being served before changing the no-show wait.",
+          )}
+        </p>
+      ) : (
+        <p>
+          {t(
+            "Applies from the next call. Staff can skip a called ticket only after this wait.",
+          )}
+        </p>
+      )}
+      <button
+        className="pf-btn pf-primary"
+        disabled={busy || invalid || unchanged || serving}
+      >
+        {t("Save no-show wait")}
+      </button>
+    </form>
+  );
+}
+
 function StationSettings({
   snapshot,
   busy,
   editable,
   onSave,
   onSaveHours,
+  onSaveNoShow,
 }: {
   snapshot: StaffQueueSnapshot;
   busy: boolean;
   editable: boolean;
   onSave: (name: string, version: number) => void;
   onSaveHours: (open: string, close: string, version: number) => void;
+  onSaveNoShow: (seconds: number, version: number) => void;
 }) {
   const [edit, setEdit] = useState<{ name: string; version: number } | null>(
     null,
@@ -448,13 +563,22 @@ function StationSettings({
         </p>
       )}
       {snapshot.role === "manager" ? (
-        <HoursSettings
-          snapshot={snapshot}
-          busy={busy}
-          onSaveHours={onSaveHours}
-        />
+        <>
+          <HoursSettings
+            snapshot={snapshot}
+            busy={busy}
+            onSaveHours={onSaveHours}
+          />
+          <NoShowSettings
+            snapshot={snapshot}
+            busy={busy}
+            onSaveNoShow={onSaveNoShow}
+          />
+        </>
       ) : (
-        <p>{t("A manager can change the operating hours.")}</p>
+        <p>
+          {t("A manager can change the operating hours and the no-show wait.")}
+        </p>
       )}
       <div className="pf-settings-policy">
         <h3>
@@ -474,7 +598,7 @@ function StationSettings({
             <dt>{t("No-show threshold")}</dt>
             <dd>
               {t("{seconds} seconds", {
-                seconds: COMPETITION_RULES.queue.noShowTimeoutSeconds,
+                seconds: noShowSecondsOf(snapshot),
               })}
             </dd>
           </div>
@@ -606,6 +730,8 @@ function Dashboard({
   );
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [published, setPublished] = useState<Announcement[]>([]);
+  const [liveAnnouncement, setLiveAnnouncement] =
+    useState<CurrentAnnouncement | null>(null);
   const writing = useRef(false);
   const generation = useRef(0);
   const requestRefresh = useRef<() => void>(() => {});
@@ -693,6 +819,25 @@ function Dashboard({
       unsubscribe?.();
     };
   }, [client, demo, onSessionExpired]);
+
+  // Every publish or withdrawal bumps the station version, so re-read the live
+  // announcement whenever the version changes (also after a page reload).
+  const stationVersion = snapshot?.version;
+  useEffect(() => {
+    if (stationVersion === undefined) return;
+    let active = true;
+    client
+      .currentAnnouncement()
+      .then((next) => {
+        if (active) setLiveAnnouncement(next);
+      })
+      .catch(() => {
+        // Non-fatal: the queue stays usable if this read fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, stationVersion]);
 
   const now = snapshot
     ? Date.parse(snapshot.asOf) + (demo ? 0 : Math.max(0, clock - observedAt))
@@ -821,8 +966,21 @@ function Dashboard({
   function confirm(reason: string) {
     if (!confirmation) return;
     setConfirmation(null);
-    if (writesBlocked || (confirmation.type !== "announcement" && !hoursOpen))
+    if (
+      writesBlocked ||
+      (confirmation.type !== "announcement" &&
+        confirmation.type !== "withdraw" &&
+        !hoursOpen)
+    )
       return;
+    if (confirmation.type === "withdraw") {
+      const { announcementId } = confirmation;
+      void run(async () => {
+        await client.withdraw(announcementId);
+        setLiveAnnouncement(null);
+      }, "Announcement withdrawn. Students no longer see it.");
+      return;
+    }
     if (confirmation.type === "pause") {
       void run(
         () =>
@@ -936,6 +1094,7 @@ function Dashboard({
             {t("Campus Parcel Service")}
           </span>
           <div>
+            <HomeLink />
             <LanguageToggle />
             <span className="pf-demo">
               <i />
@@ -1074,6 +1233,14 @@ function Dashboard({
                   demo={demo}
                   busy={writesBlocked}
                   published={published}
+                  live={liveAnnouncement}
+                  onWithdraw={(item) =>
+                    setConfirmation({
+                      type: "withdraw",
+                      announcementId: item.id,
+                      text: item.text,
+                    })
+                  }
                   onReview={(text) =>
                     setConfirmation({
                       type: "announcement",
@@ -1106,6 +1273,13 @@ function Dashboard({
                       `Operating hours saved: ${open}–${close} daily.`,
                     )
                   }
+                  onSaveNoShow={(seconds, expectedVersion) =>
+                    void run(
+                      () =>
+                        client.setNoShowTimeout({ seconds, expectedVersion }),
+                      `No-show wait saved: ${seconds} seconds.`,
+                    )
+                  }
                 />
               )}
             </>
@@ -1122,7 +1296,9 @@ function Dashboard({
           confirmation={confirmation}
           blocked={
             writesBlocked ||
-            (confirmation.type !== "announcement" && !hoursOpen)
+            (confirmation.type !== "announcement" &&
+              confirmation.type !== "withdraw" &&
+              !hoursOpen)
           }
           onClose={() => setConfirmation(null)}
           onConfirm={confirm}

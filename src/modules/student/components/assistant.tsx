@@ -7,6 +7,7 @@ import { StudentError, type TicketProposal } from "../types";
 import type { MessageKey } from "../i18n/types";
 import { Icon } from "./icon";
 import { Freshness } from "./common";
+import { AssistantMarkdown } from "./assistant-markdown";
 import styles from "../student.module.css";
 interface Message {
   id: number;
@@ -171,7 +172,11 @@ export function StudentAssistant() {
                   className={styles.messageBubble}
                   lang={/[\u3400-\u9fff]/.test(message.text) ? "zh-CN" : "en"}
                 >
-                  {message.text}
+                  {message.role === "assistant" ? (
+                    <AssistantMarkdown text={message.text} />
+                  ) : (
+                    message.text
+                  )}
                 </div>
                 {message.proposal && (
                   <div className={styles.proposalCard}>
@@ -185,10 +190,6 @@ export function StudentAssistant() {
                       <div>
                         <dt>{t("ticket.date")}</dt>
                         <dd>{date(message.proposal.operatingDate)}</dd>
-                      </div>
-                      <div>
-                        <dt>{t("proposal.queueVersion")}</dt>
-                        <dd>{message.proposal.queueVersion}</dd>
                       </div>
                       <div>
                         <dt>{t("proposal.created")}</dt>

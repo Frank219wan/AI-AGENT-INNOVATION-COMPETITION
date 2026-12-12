@@ -53,6 +53,24 @@ export const publishAnnouncementResultSchema = z.object({
   announcement: announcementSchema,
   queueVersion: z.number().int().nonnegative(),
 });
+// GET /api/staff/announcements (staff bearer token). Students only see an
+// announcement on the Kuala Lumpur date it was published (migration 010).
+export const currentAnnouncementSchema = announcementSchema.extend({
+  visibleToStudents: z.boolean(),
+});
+export const currentAnnouncementResultSchema = z.object({
+  announcement: currentAnnouncementSchema.nullable(),
+  queueVersion: z.number().int().nonnegative(),
+});
+// POST /api/staff/announcements/withdraw (staff bearer token). Idempotent by ID.
+export const withdrawAnnouncementRequestSchema = z.strictObject({
+  announcementId: z.string().uuid(),
+});
+export const withdrawAnnouncementResultSchema = z.object({
+  changed: z.boolean(),
+  queueVersion: z.number().int().nonnegative(),
+});
+export type CurrentAnnouncement = z.infer<typeof currentAnnouncementSchema>;
 export type ApprovalHandle = z.infer<typeof approvalHandleSchema>;
 export type Announcement = z.infer<typeof announcementSchema>;
 export type PublishAnnouncementResult = z.infer<

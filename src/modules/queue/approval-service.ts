@@ -1,11 +1,21 @@
 import "server-only";
+import { z } from "zod";
 import type { ApiError } from "@/lib/contracts/common";
 import {
   approvalHandleSchema,
+  currentAnnouncementResultSchema,
   publishAnnouncementResultSchema,
+  withdrawAnnouncementResultSchema,
   type ApprovalHandle,
   type PublishAnnouncementResult,
 } from "@/lib/contracts/approvals";
+
+type CurrentAnnouncementResult = z.infer<
+  typeof currentAnnouncementResultSchema
+>;
+type WithdrawAnnouncementResult = z.infer<
+  typeof withdrawAnnouncementResultSchema
+>;
 import { callRpc } from "./db";
 
 export type ApprovalFailure = {
@@ -112,4 +122,44 @@ export async function publishAnnouncement(input: {
     result,
     replay: (raw as { replay?: unknown }).replay === true,
   };
+}
+
+const currentOk = currentAnnouncementResultSchema.extend({
+  code: z.literal("OK"),
+});
+const withdrawOk = withdrawAnnouncementResultSchema.extend({
+  code: z.literal("OK"),
+});
+
+/** Live announcement for the staff member's station, or null. */
+export async function readCurrentAnnouncement(
+  authUserId: string,
+): Promise<{ ok: true; result: CurrentAnnouncementResult } | ApprovalFailure> {
+  const raw = await callRpc("staff_current_announcement", {
+    p_auth_user_id: authUserId,
+  });
+  if (code(raw) !== "OK") return failure(raw);
+  const { announcement, queueVersion } = currentOk.parse(raw);
+  return { ok: true, result: { announcement, queueVersion } };
+}
+
+/** Direct staff withdrawal confirmed in the console. Agents have no route to it. */
+export async function withdrawAnnouncement(input: {
+  authUserId: string;
+  announcementId: string;
+}): Promise<
+  { ok: true; result: WithdrawAnnouncementResult } | ApprovalFailure
+> {
+  const raw = await callRpc("staff_withdraw_announcement", {
+    p_auth_user_id: input.authUserId,
+    p_announcement_id: input.announcementId,
+  });
+  if (code(raw) !== "OK") {
+    const result = failure(raw);
+    return result.code === "NOT_FOUND"
+      ? { ...result, message: "Announcement not found" }
+      : result;
+  }
+  const { changed, queueVersion } = withdrawOk.parse(raw);
+  return { ok: true, result: { changed, queueVersion } };
 }

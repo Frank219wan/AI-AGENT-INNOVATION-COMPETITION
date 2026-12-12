@@ -97,6 +97,8 @@
   border-right: 1px solid var(--pf-border);
 }
 .pf-brand {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   gap: 11px;
   align-items: center;
@@ -1124,8 +1126,32 @@
     padding-inline: 4px;
   }
 }
-.pf-login-card .pf-login-lang {
-  float: right;
-  width: auto;
+.pf-login-card .pf-login-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.pf-login-card .pf-login-top .pf-lang-toggle {
   justify-content: center;
+  width: auto;
+}
+.pf-live-announcement {
+  border-bottom: 1px solid var(--pf-border);
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+}
+.pf-live-meta {
+  margin-top: 5px;
+  color: var(--pf-muted);
+}
+.pf-live-announcement blockquote {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px solid #eed6bf;
+  border-radius: 8px;
+  background: #fff6e9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

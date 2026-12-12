@@ -2,13 +2,17 @@ import { z } from "zod";
 import {
   announcementApprovalRequestSchema,
   approvalHandleSchema,
+  currentAnnouncementResultSchema,
   publishAnnouncementRequestSchema,
   publishAnnouncementResultSchema,
+  withdrawAnnouncementRequestSchema,
+  withdrawAnnouncementResultSchema,
 } from "@/lib/contracts/approvals";
 import { apiErrorSchema } from "@/lib/contracts/common";
 import {
   issuanceStatusSchema,
   stationHoursResultSchema,
+  noShowTimeoutResultSchema,
   staffActionResultSchema,
   staffQueueSnapshotSchema,
   type StaffAction,
@@ -21,11 +25,13 @@ const conflictMessages: Record<string, string> = {
   QUEUE_EMPTY: "There are no tickets waiting.",
   STALE_VERSION:
     "The ticket or station changed. Review the refreshed queue before trying again.",
-  NO_SHOW_TIMER: "Wait 3 minutes from the first call before skipping.",
+  NO_SHOW_TIMER: "The no-show wait for this ticket has not finished yet.",
   TICKET_EXPIRED: "This ticket has expired.",
   NOT_CALLED: "This ticket is no longer being served.",
   ACTIVE_TICKETS:
     "Finish or close out all waiting and called tickets before changing hours.",
+  SERVING_TICKET:
+    "Complete or skip the ticket being served before changing the no-show wait.",
 };
 
 export function createLiveStaffClient(
@@ -164,11 +170,36 @@ export function createLiveStaffClient(
         );
       return announcement;
     },
+    async currentAnnouncement() {
+      const { announcement } = await request(
+        "/api/staff/announcements",
+        currentAnnouncementResultSchema,
+      );
+      return announcement;
+    },
+    async withdraw(announcementId) {
+      // Withdrawal is idempotent by announcement ID, so one retry is safe.
+      await request(
+        "/api/staff/announcements/withdraw",
+        withdrawAnnouncementResultSchema,
+        {
+          body: withdrawAnnouncementRequestSchema.parse({ announcementId }),
+          retryOnDisconnect: true,
+        },
+      );
+    },
     async setHours(input) {
       await request("/api/staff/settings/hours", stationHoursResultSchema, {
         body: input,
         method: "PUT",
       });
+    },
+    async setNoShowTimeout(input) {
+      await request(
+        "/api/staff/settings/no-show-timeout",
+        noShowTimeoutResultSchema,
+        { body: input, method: "PUT" },
+      );
     },
   };
 }

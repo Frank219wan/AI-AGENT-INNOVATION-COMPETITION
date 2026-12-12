@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { HomeLink } from "@/components/home-link";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import { LocaleSwitcher, useLocale } from "../i18n/provider";
 import type { MessageKey } from "../i18n/types";
@@ -59,6 +60,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
           <nav aria-label={t("nav.desktop")} className={styles.desktopNav}>
             {nav}
           </nav>
+          <HomeLink />
           <LocaleSwitcher />
         </div>
       </header>

@@ -331,7 +331,6 @@ export function createLiveRuntime(): StudentRuntime {
             );
           if (
             snapshot.queue.stationId !== proposal.stationId ||
-            snapshot.queue.version !== proposal.queueVersion ||
             snapshot.queue.operatingDate !== proposal.operatingDate ||
             stationDate(clock.now()) !== proposal.operatingDate
           )

@@ -283,7 +283,11 @@ export function CurrentTicket({
         {current && (
           <p className="pf-help">
             {seconds > 0
-              ? t("Skip unlocks 3 minutes after the first call.")
+              ? t("Skip unlocks {seconds} seconds after the first call.", {
+                  seconds:
+                    snapshot.noShowTimeoutSeconds ??
+                    COMPETITION_RULES.queue.noShowTimeoutSeconds,
+                })
               : t("Skip if the customer has not arrived.")}
           </p>
         )}

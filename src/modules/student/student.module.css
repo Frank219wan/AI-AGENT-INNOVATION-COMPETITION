@@ -1078,6 +1078,20 @@
   background: var(--accent);
   color: #78330d;
 }
+.assistantMessage .messageBubble :is(p, ul, h3, h4, h5) {
+  margin: 0 0 0.65em;
+}
+.assistantMessage .messageBubble :is(p, ul, h3, h4, h5):last-child {
+  margin-bottom: 0;
+}
+.assistantMessage .messageBubble ul {
+  padding-left: 1.25em;
+  list-style: disc;
+}
+.assistantMessage .messageBubble :is(h3, h4, h5) {
+  font-size: inherit;
+  font-weight: 700;
+}
 .proposalCard {
   border: 1px solid #d9c4b6;
   border-left: 3px solid var(--brand);

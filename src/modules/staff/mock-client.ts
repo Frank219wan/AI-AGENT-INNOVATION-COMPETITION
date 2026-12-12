@@ -8,6 +8,7 @@ import {
   issuanceControlRequestSchema,
   staffActionSchema,
   stationHoursRequestSchema,
+  noShowTimeoutRequestSchema,
   stationSettingsPatchSchema,
   type StaffTicketView,
 } from "@/lib/contracts/queue";
@@ -88,8 +89,10 @@ export function createMockStaffClient(
     open: station.openingTime,
     close: station.closingTime,
   };
+  let noShowTimeoutSeconds: number = queue.noShowTimeoutSeconds;
   const tickets = createFixtures();
   const approvals = new Map<string, ApprovalHandle>();
+  let live: { id: string; text: string; publishedAt: string } | null = null;
 
   function bump(at: number) {
     version++;
@@ -165,6 +168,7 @@ export function createMockStaffClient(
         asOf: iso(at),
         role,
         hours: { ...hours },
+        noShowTimeoutSeconds,
         current: current && { ...current },
         waitingCount: waiting.length,
         waiting: waiting.slice(0, 200).map((ticket) => ({ ...ticket })),
@@ -198,7 +202,7 @@ export function createMockStaffClient(
           );
         }
         next.calledAt = iso(at);
-        next.skipEligibleAt = iso(at + queue.noShowTimeoutSeconds * 1000);
+        next.skipEligibleAt = iso(at + noShowTimeoutSeconds * 1000);
         updateTicket(next, "called", at);
         return;
       }
@@ -215,7 +219,7 @@ export function createMockStaffClient(
       ) {
         throw new StaffClientError(
           "CONFLICT",
-          "Wait 3 minutes from the initial call before skipping.",
+          "The no-show wait for this ticket has not finished yet.",
         );
       }
       if (request.action === "complete") current.completedAt = iso(at);
@@ -256,6 +260,24 @@ export function createMockStaffClient(
           "Finish or close out all waiting and called tickets before changing hours.",
         );
       hours = { open: request.open, close: request.close };
+      bump(at);
+    },
+    async setNoShowTimeout(input) {
+      if (role !== "manager")
+        throw new StaffClientError(
+          "FORBIDDEN",
+          "A manager must change the no-show wait.",
+        );
+      const request = noShowTimeoutRequestSchema.parse(input);
+      const { at } = read();
+      requireVersion(request.expectedVersion, version);
+      if (request.seconds === noShowTimeoutSeconds) return;
+      if (tickets.some((ticket) => ticket.status === "called"))
+        throw new StaffClientError(
+          "CONFLICT",
+          "Complete or skip the ticket being served before changing the no-show wait.",
+        );
+      noShowTimeoutSeconds = request.seconds;
       bump(at);
     },
     async saveSettings(input) {
@@ -316,12 +338,23 @@ export function createMockStaffClient(
       requireVersion(request.expectedVersion, version);
       approvals.delete(handle.approvalId);
       bump(at);
-      return {
+      live = {
         id: crypto.randomUUID(),
         text: request.text,
-        status: "published",
         publishedAt: iso(at),
       };
+      return { ...live, status: "published" };
+    },
+    async currentAnnouncement() {
+      return live
+        ? { ...live, status: "published", visibleToStudents: true }
+        : null;
+    },
+    async withdraw(announcementId) {
+      if (live && live.id === announcementId) {
+        live = null;
+        bump(now());
+      }
     },
   };
 }

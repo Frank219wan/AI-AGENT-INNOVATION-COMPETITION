@@ -359,7 +359,61 @@ test("Live Agent consultation uses the cookie-bound endpoint in both languages w
   ]);
 });
 
-test("Live Agent requires a human click, obtains server approval, issues once and recovers My Ticket", async ({
+test("Live Agent renders model Markdown as safe React elements", async ({
+  page,
+}) => {
+  const { state } = await httpFixture(page);
+  await page.route("**/api/agent/consult", async (route) => {
+    const now = new Date().toISOString();
+    await route.fulfill({
+      json: {
+        data: {
+          reply:
+            "# Pickup plan\n**Queue** is moving.\n- Keep your ticket\n- Wait for the call\nNext line\nSecond line\n<script>alert(1)</script>",
+          warnings: [],
+          estimatedCallAt: null,
+          estimate: {
+            minutes: null,
+            basis: "fallback",
+            sampleSize: 0,
+            remainingCalledMinutes: 0,
+            dataProvenance: "synthetic",
+            uncertainty: "estimate",
+            caveat: "Not a promise",
+            asOf: now,
+          },
+          suggestedWindow: null,
+          proposal: null,
+          hasActiveTicket: false,
+          aiStatus: "completed",
+          queueAsOf: now,
+        },
+      },
+    });
+  });
+  await page.goto("/student/assistant");
+  await page
+    .getByRole("button", { name: "How long is the queue?", exact: true })
+    .click();
+  const log = page.getByRole("log");
+  await expect(log.getByRole("heading", { name: "Pickup plan" })).toBeVisible();
+  await expect(log.locator("strong")).toContainText("Queue");
+  await expect(log.locator("li")).toHaveText([
+    "Keep your ticket",
+    "Wait for the call",
+  ]);
+  await expect(
+    log.locator("p").filter({ hasText: "Next line" }).locator("br"),
+  ).toHaveCount(2);
+  await expect(log).toContainText("Second line");
+  await expect(log).toContainText("<script>alert(1)</script>");
+  await expect(log.locator("script")).toHaveCount(0);
+  expect(state.writes.map((request) => request.path)).toEqual([
+    "/api/browser-session",
+  ]);
+});
+
+test("Live Agent tolerates queue-version drift, then approves, issues once and recovers My Ticket", async ({
   page,
 }) => {
   await page.clock.install({ time: new Date("2026-12-09T06:10:00.000Z") });
@@ -437,6 +491,10 @@ test("Live Agent requires a human click, obtains server approval, issues once an
     page.getByRole("button", { name: "Confirm ticket", exact: true }),
   ).toBeVisible();
   expect(requests.map((r) => r.path)).toEqual(["/api/agent/consult"]);
+  await expect(page.getByRole("log")).not.toContainText("Queue version");
+  // A different student may join the queue after this proposal. The server
+  // decides if the approved write is still valid; version drift alone is safe.
+  state.queue.version += 1;
   await page
     .getByRole("button", { name: "Confirm ticket", exact: true })
     .evaluate((button: HTMLButtonElement) => {

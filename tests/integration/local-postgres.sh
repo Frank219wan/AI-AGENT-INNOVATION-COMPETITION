@@ -154,8 +154,11 @@ docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
   < tests/integration/sql/hours_assertions.sql >/dev/null
 echo "PASS configurable hours: manager-only, validation, no change under active tickets, expiry at configured close"
 docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/no_show_timeout_assertions.sql >/dev/null
+echo "PASS configurable no-show grace: manager-only, 60-600 s, no change while called, skip follows setting"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
   < tests/integration/sql/announcement_day_assertions.sql >/dev/null
-echo "PASS student announcement: same KL day only, withdrawn hidden"
+echo "PASS announcements: students see same KL day only; staff read, withdraw, audit, idempotent retry"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc   'grant select on public.tickets to anon; set role anon; select count(*) from public.tickets' |
   tail -1 | grep -qx '0'
@@ -202,7 +205,12 @@ for denied in \
   "set role authenticated; select public.staff_set_issuance('00000000-0000-4000-8000-0000000000a2',true,'x',null)" \
   "set role authenticated; select public.staff_set_hours('00000000-0000-4000-8000-0000000000a2','09:00','21:00',null)" \
   "set role service_role; select private.staff_set_hours_at('00000000-0000-4000-8000-0000000000a2','09:00','21:00',null,clock_timestamp())" \
+  "set role authenticated; select public.staff_set_no_show_timeout('00000000-0000-4000-8000-0000000000a2',120,null)" \
+  "set role service_role; select private.staff_set_no_show_timeout_at('00000000-0000-4000-8000-0000000000a2',120,null,clock_timestamp())" \
   "set role anon; select public.create_issue_approval_hex('00000000-0000-4000-8000-000000000001',repeat('01',32))" \
+  "set role authenticated; select public.staff_current_announcement('00000000-0000-4000-8000-0000000000a2')" \
+  "set role anon; select public.staff_withdraw_announcement('00000000-0000-4000-8000-0000000000a2',gen_random_uuid())" \
+  "set role service_role; select private.staff_withdraw_announcement_at('00000000-0000-4000-8000-0000000000a2',gen_random_uuid(),clock_timestamp())" \
   "set role authenticated; select public.publish_announcement('00000000-0000-4000-8000-0000000000a2',gen_random_uuid(),'x',null,true)" \
   "set role anon; select * from public.agent_approvals" \
   "set role service_role; select private.issue_ticket_with_approval_at('00000000-0000-4000-8000-000000000001',decode(repeat('01',32),'hex'),gen_random_uuid(),'svc-private-issue-01',decode(repeat('02',32),'hex'),gen_random_uuid(),decode(repeat('03',32),'hex'),'v1',clock_timestamp())" \

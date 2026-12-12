@@ -32,7 +32,7 @@ Agent UI ───┘                 │                         └─> Auth /
 | waiting | cancel    | cancelled | Owner token/cookie, before call                 |
 | waiting | call next | called    | Staff, head of queue, no other called ticket    |
 | called  | recall    | called    | Staff; preserve initial call time and timer     |
-| called  | skip      | skipped   | Staff; at least 180 seconds after first call    |
+| called  | skip      | skipped   | Staff; after the no-show wait (default 180 s)   |
 | called  | complete  | completed | Staff, normal parcel verification, before close |
 | waiting | expire    | expired   | Backend, at local 17:00, one audit event        |
 | called  | expire    | expired   | Backend, at local 17:00, one audit event        |
