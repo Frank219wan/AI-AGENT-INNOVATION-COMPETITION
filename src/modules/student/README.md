@@ -1,9 +1,91 @@
-# M3 student frontend — Ticket HTTP integration
+# M3 student frontend — Campus Utility and bilingual UI
+
+## Campus Utility and bilingual refinement (2026-12-11)
+
+Student Home, My Ticket, AI Assistant and their dialogs now use the scoped
+Campus Utility design: white surfaces, orange primary actions, functional
+typography, separators and a single ticket. No external font, UI framework,
+translation service or new dependency is used. Desktop uses a compact top nav;
+mobile keeps the three-item bottom nav. The composer measures the visual viewport
+to stay above that nav. A reduced-viewport browser test covers this behavior;
+physical mobile keyboard testing remains part of manual acceptance.
+
+The supplied tokens are retained. White text on primary #C84A12 is 4.73:1,
+#666666 text on white 5.74:1, #237D50 on white 5.10:1, and #B42318 on white
+6.57:1. Active desktop navigation uses darker #A83C0B on its orange-tinted surface
+to meet normal-text contrast. Focus outlines and touch targets are explicit.
+
+### Product references actually reviewed
+
+- [Waitwhile guest status](https://help.waitwhile.com/en/articles/9949637-the-customer-status-page-real-time-updates-for-your-customers)
+  and official queue screenshots: wait estimate, queue position and one join flow.
+- [WaitWell queue management](https://waitwellsoftware.com/solutions/queue-management/):
+  queue status and supporting operations. Its official interactive tour iframe did
+  not load in the browser; no signed-in product experience is claimed.
+- [Qminder visitor website](https://www.qminder.com/features/visitor-website/):
+  official mobile status/next-step screenshots, including the called state.
+- [QueueBee](https://www.queuebee.com.my/): official mobile queue/ticket screenshots,
+  prominent number and supporting queue details.
+- [InPost pickup flow](https://inpost.co.uk/how-to-pick-up-your-parcel): functional
+  headings, confident brand color and linear pickup instructions.
+- [Intercom Messenger examples](https://www.intercom.com/help/en/articles/7837525-customize-fin-ai-agent-in-the-messenger):
+  actual documented message view, restrained header, bubbles and anchored input.
+
+Only layout/information principles are borrowed. No brand assets or source were copied.
+
+### Student catalogs and team locale
+
+`i18n/en.ts` and `zh-CN.ts` share compile-checked keys. `core.ts` handles typed key
+lookup, interpolation, Intl plurals, station-zone dates/times and the isolated
+`parcelflow.student.locale.v1` preference. The student Provider adapts the upstream team I18nProvider and pf_locale cookie
+(en/zh) to typed student catalogs (en/zh-CN). The cookie wins over the legacy
+student preference; a legacy value migrates only when no cookie exists. Switching
+updates the team context without recreating Runtime, clearing tickets, resetting
+proposals or triggering business writes. Shared root layout/theme are inherited
+unchanged from main. Dialogs include their own
+language controls so pending confirmations remain open during a switch.
+
+`feedback.ts` maps existing human-readable service errors in the presentation
+layer; it does not change error codes, decisions or envelopes. Known recovery,
+storage, rate-limit, authorization, version and expiry guidance is localized.
+Unrecognized feedback uses a conservative localized failure message. New upstream
+messages need corresponding mapping review; private/backend details are never
+sent to an automatic translation service.
+
+Synthetic Agent replies follow the input language, including Chinese ticket
+intent and afternoon availability. Messages already sent/received are immutable
+text and are not retranslated; fixed UI, proposal labels and controls update.
+Server station names and free-form server content remain authoritative. No
+locale field is invented for M2 and no synthetic reply is presented as Live.
+Live Agent ticket issuance now uses explicit student confirmation, server approval
+and the Agent issue route. Live mode subscribes to Supabase Realtime version hints
+(`subscribeQueueUpdates`) when the public URL/anon key are set; otherwise it polls.
+
+New tests check catalog/parameter parity, storage failure, plurals/time zones,
+Chinese deterministic Agent behavior, all six states, five widths in both
+languages, retained draft/history, confirmation/recovery/version safety and
+no language-triggered writes. Existing business/HTTP/race regressions remain.
+Browser screenshots are synthetic and stay outside Git or in ignored test output.
+Final Integration authorization permits a focused M3 commit, feature-branch push and a new Draft follow-up PR after verification. PR #16 is already merged; its earlier approval does not cover this new UI/localization code. Ready awaits visual acceptance. No migration, Hosted bulk write or deployment is authorized.
+
+## Preserved Ticket HTTP integration
 
 Student-owned implementation for Issue #4: Home, My Ticket and AI Assistant.
-Phase 2A incorporates origin/main at 585ce33bfe6b825fc52faf99623635b4de1f2e75
-by an authorized normal merge. PR #16 targets main and remains Draft.
+The current local branch includes origin/main through
+5db8f30 (PR #28), including the merged #16, Hosted E2E runner,
+Operations Agent, configured operating hours, team i18n, bilingual landing page
+and staff-approved station announcements. PR #16 was subsequently merged by the team;
+this local visual-review phase leaves that remote delivery unchanged.
 No student-authored changes to shared contracts, backend, database, lockfile or CI.
+The upstream translation coverage test now resolves literal keys against the
+actual imported dictionary; both catalogs remain covered. Frank should review
+this small test integration change with the student refinement.
+
+Live Home, Ticket, Assistant and confirmation display the configured opening and
+closing times in the selected language. A changed window at issue preflight
+requires a fresh review. Synchronization replaces its provisional default timer
+when authoritative hours arrive; tests cover earlier/later non-default closing.
+Synthetic scenarios intentionally retain the default 14:00–17:00 window.
 
 ## Runtime selection
 
@@ -85,16 +167,29 @@ are preserved. Mock storage-write failure makes current session memory authorita
 Its synchronous final approval boundary validates expiry/action/day/status/version
 and conflict after simulated waits. These are Mock properties, not server approval.
 
-PR #17 now supplies a shared Realtime helper and server approval/executor primitives.
-Live Realtime is not wired in this student runtime: its status explicitly says unavailable.
-The public URL/anonymous key and Hosted validation are still missing; do not infer
-that an available source helper proves a working subscription. M2 conversational
-HTTP transport is also still pending, so no live approval request is sent.
+Main now supplies a shared Realtime helper, server approval/executor primitives,
+and `POST /api/agent/consult` with a 10/minute browser limit.
+Live mode now uses that helper for version hints only; every hint refetches HTTP state,
+and without the public URL/anonymous key the status says Realtime unavailable. M2 conversational
+HTTP consultation is now called from Live student mode after browser-session
+bootstrap. The student client sends only station ID, message and locale; it
+validates the response and translates the known deterministic advice and warnings.
+An unavailable model is labelled honestly and never replaced with a synthetic
+conversation. A returned proposal stays read-only until the student presses
+Confirm. The client then rechecks the queue, obtains a 120-second server
+approval and posts to the Agent issue route with a stable idempotency key.
+Approval handles remain in memory only. The browser journal stores only a
+non-secret request marker; after a reload it reads Cookie recovery and never
+replays an approval credential. If no active ticket can be verified, new writes
+remain blocked pending M1-supported outcome lookup or manual verification.
 Visible ticket pages poll authoritative HTTP every 10 seconds; online/visibility
 return and operating boundaries refresh. No synthetic event is presented as Live.
-Live Personal Agent consultation and issuance remain disabled until M1/M2 provide
-an approved integration. Ordinary ticketing remains independent. Mock Agent keeps
-its existing confirmation with no extra ordinary confirmation dialog.
+Ordinary ticketing remains independent. Mock Agent keeps its existing
+confirmation with no extra ordinary confirmation dialog. Controlled browser
+fixtures verify consultation, cookie bootstrap, bilingual output, explicit
+confirmation, approval expiry, Agent issuance and Retry-After behavior. Hosted
+consultation returned completed AI status in both languages on 2026-12-12;
+the closed station yielded no proposal. This is not a Hosted DB write test.
 
 ## Environment and integration limits
 
@@ -127,5 +222,15 @@ Stop the local development server before the production build if generated Next
 route types conflict, regenerate with pnpm exec next typegen, and restart preview
 after checks. Do not change shared TypeScript/Next configuration to hide cache errors.
 Browser screenshots and generated reports remain in ignored test output or outside
-the repository. Test results and outstanding Hosted/security review are recorded
-in PR #16; controlled fixtures do not prove hosted database behavior.
+the repository. The new Draft follow-up records current test results; PR #16 contains the
+previous integration review. Controlled fixtures do not prove hosted database behavior.
+
+A full-check run exposed an intermittent upstream Agent test failure at
+tests/agent/personal-agent.test.ts:363: its real 10ms deadline sometimes returns
+provider_unavailable instead of timeout. An isolated rerun passed. No M2 runtime
+or test was changed; retain this result for M2 review rather than weakening assertions.
+
+After the PR #24 main merge, two full-check runs each passed 247/248 tests and
+failed that same upstream deadline case. The earlier PR #23 baseline passed
+248/248. Report the latest full check as failed; do not substitute the isolated
+passing result. Build and student-only checks are verified separately.

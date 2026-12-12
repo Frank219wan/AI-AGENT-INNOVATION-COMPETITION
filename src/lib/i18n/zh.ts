@@ -691,6 +691,32 @@ const runtime: Record<string, string> = {
     "此提议在刷新时已过期，请查看新的提议后再继续。",
   "The queue or operating day changed. Review a new proposal before confirming.":
     "队列或营业日已变化，请查看新的提议后再确认。",
+  "This approval expired. Ask for a fresh proposal.":
+    "此次审批已过期，请获取新的提案。",
+  "The Agent ticket result did not match the confirmed operating day. Recover before another write.":
+    "智能体取号结果与确认的营业日不符。再次操作前请先恢复结果。",
+  "Wait for Retry-After before recovery.":
+    "请等待服务器指定的重试时间后再恢复。",
+  "No Agent ticket was recovered. Keep this request blocked; ask support to verify the outcome before trying again.":
+    "尚未找回智能体取号结果。请勿发起新请求，先联系支持人员核实。",
+  "The proposal is no longer available. Ask again.":
+    "该提案已失效，请重新咨询。",
+  "This proposal was already confirmed. Check My Ticket.":
+    "该提案已确认，请查看“我的票据”。",
+  "The confirmed action changed. Ask for a new proposal.":
+    "确认的操作已变化，请获取新提案。",
+  "This proposal expired. Ask for a new proposal.":
+    "提案已过期，请获取新提案。",
+  "The queue or operating day changed. Ask for a new proposal.":
+    "队列或营业日已变化，请获取新提案。",
+  "Ticketing is closed. Ask again when the station is open.":
+    "当前已关闭取号，请在驿站开放后再咨询。",
+  "New tickets are paused. Ask again when issuance resumes.":
+    "当前暂停取号，请在恢复后重新咨询。",
+  "You already have an active ticket. Check My Ticket.":
+    "你已有有效票据，请查看“我的票据”。",
+  "This approval expired. Ask for a new proposal.":
+    "此次审批已过期，请获取新提案。",
   "Ticketing or your active ticket changed. Review a new proposal.":
     "取号状态或你的有效号码已变化，请查看新的提议。",
   "The demo assistant is unavailable. You can still get a ticket from Home.":

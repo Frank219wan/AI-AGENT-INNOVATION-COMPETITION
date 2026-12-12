@@ -1,92 +1,84 @@
 "use client";
-
-import { useI18n } from "@/lib/i18n/context";
 import { useStudent } from "../hooks/use-student";
-import { formatTime } from "../utilities/time";
+import { useLocale } from "../i18n/provider";
 import { Icon } from "./icon";
 import styles from "../student.module.css";
-
 export function LoadingState() {
   const { error, loading } = useStudent();
-  const { t } = useI18n();
+  const { t } = useLocale();
   return (
-    <div className={styles.loadingState} role="status">
-      {loading && <span className={styles.loader} />}
-      {!loading && error
-        ? t(
-            "Student service unavailable. Use Retry refresh above; no Mock fallback is active.",
-          )
-        : t("Connecting you to your campus queue…")}
-    </div>
+    <section className={styles.emptyState} role="status">
+      <Icon name={error ? "wifi" : "clock"} size={28} />
+      <h1>{t(error && !loading ? "unavailable" : "loading")}</h1>
+      <p>{t(error && !loading ? "unavailable.detail" : "loading.detail")}</p>
+    </section>
   );
 }
 export function Freshness() {
   const { snapshot, loading, connected, sync, demo } = useStudent();
-  const { t } = useI18n();
+  const { t, time } = useLocale();
   return (
     <div className={styles.freshness}>
-      <span>
-        <i className={connected ? styles.onlineDot : styles.offlineDot} />
-        {demo
-          ? connected
-            ? t("Demo updates connected")
-            : t("Demo updates disconnected")
-          : connected
-            ? t("Live updates connected")
-            : t("HTTP updates · Realtime unavailable")}
+      <div>
+        <span className={styles.connection}>
+          <i className={connected ? styles.onlineDot : styles.offlineDot} />
+          {t(
+            demo
+              ? connected
+                ? "connection.demo"
+                : "connection.demo.offline"
+              : connected
+                ? "connection.realtime"
+                : "connection.http",
+          )}
+        </span>
         {snapshot && (
-          <small>
-            <time dateTime={snapshot.asOf}>
-              {t("Updated {time} MYT", { time: formatTime(snapshot.asOf) })}
-            </time>
-          </small>
+          <time dateTime={snapshot.asOf}>
+            {t("freshness.updated", { time: time(snapshot.asOf) })}
+          </time>
         )}
-      </span>
+      </div>
       <button
-        aria-label={t("Refresh queue")}
+        type="button"
+        aria-label={t("refresh")}
         disabled={loading}
         onClick={() => void sync.refresh()}
       >
         <Icon name="refresh" size={16} />
-        {loading ? t("Refreshing") : t("Refresh")}
+        {t(loading ? "refresh.busy" : "refresh.short")}
       </button>
     </div>
   );
 }
 export function EstimateNote() {
   const { snapshot } = useStudent();
-  const { t, tm } = useI18n();
+  const { t } = useLocale();
   return (
-    <div className={styles.estimateNote}>
-      <Icon name="clock" size={16} />
+    <details className={styles.estimateNote}>
+      <summary>{t("estimate.title")}</summary>
       <p>
-        {tm(snapshot?.estimate.basis ?? "")}
-        <span>
-          {tm(snapshot?.estimate.caveat ?? "")}{" "}
-          {t("Sample size: {count}.", {
-            count: snapshot?.estimate.sampleSize ?? "—",
-          })}
-        </span>
+        {t("estimate.basis")}{" "}
+        {t("estimate.note", { count: snapshot?.estimate.sampleSize ?? 0 })}
       </p>
-    </div>
+    </details>
   );
 }
 // Latest station announcement, published by staff only after they confirmed
 // the exact text. Staff wording is shown verbatim, never translated or edited.
 export function StationAnnouncement() {
   const { snapshot } = useStudent();
-  const { t } = useI18n();
+  const { t } = useLocale();
   const text = snapshot?.queue.announcement?.trim();
   if (!text) return null;
   return (
     <aside
       className={styles.announcement}
       role="note"
-      aria-label={t("Station announcement")}
+      aria-label={t("announcement.station")}
     >
       <Icon name="spark" size={16} />
       <p>
-        <strong>{t("Station announcement")}</strong>
+        <strong>{t("announcement.station")}</strong>
         <span>{text}</span>
       </p>
     </aside>

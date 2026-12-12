@@ -1,15 +1,15 @@
 .page {
-  --ink: #20223b;
-  --muted: #6e7188;
-  --primary: #6352de;
-  --staff: #0f766e;
-  --line: #e9eaf1;
-  --canvas: #f7f8fc;
+  --ink: #202020;
+  --muted: #666;
+  --primary: #c84a12;
+  --staff: #a83c0b;
+  --line: #e7e5e4;
+  --canvas: #fff;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(60rem 30rem at 85% -10%, #e7e3ff 0%, transparent 60%),
+    radial-gradient(60rem 30rem at 85% -10%, #fff0e5 0%, transparent 60%),
     var(--canvas);
   color: var(--ink);
   font-family: "Segoe UI", Arial, sans-serif;
@@ -38,8 +38,9 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.6rem;
-  background: var(--primary);
-  color: #fff;
+  border: 1px solid var(--primary);
+  background: #fff;
+  color: var(--primary);
   font-weight: 800;
 }
 .main {
@@ -80,24 +81,45 @@
 }
 .entry {
   --accent: var(--primary);
+  --card-bg: #fff8f1;
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  min-height: 15.5rem;
   padding: 1.6rem;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--accent);
+  border-top: 4px solid color-mix(in srgb, var(--accent) 85%, white);
   border-radius: 1.25rem;
-  background: #fff;
+  background: var(--card-bg);
   color: inherit;
   text-decoration: none;
-  box-shadow: 0 10px 30px rgb(32 34 59 / 0.06);
+  box-shadow: 0 10px 30px rgb(58 37 24 / 0.06);
   transition:
     transform 0.18s,
     box-shadow 0.18s;
 }
 .entry:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 36px rgb(32 34 59 / 0.1);
+  box-shadow: 0 16px 36px rgb(58 37 24 / 0.12);
+}
+.entry > :not(.entryArt) {
+  position: relative;
+  z-index: 1;
+}
+.entryArt {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.35rem;
+  width: 10.5rem;
+  color: #572815;
+  pointer-events: none;
+}
+.entryArt svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .entry:focus-visible {
   outline: 3px solid var(--accent);
@@ -108,6 +130,7 @@
 }
 .staff {
   --accent: var(--staff);
+  --card-bg: #f6f5f2;
 }
 .entryRole {
   color: var(--accent);
@@ -122,11 +145,12 @@
 }
 .entryBody {
   flex: 1;
+  max-width: 30ch;
   color: var(--muted);
 }
 .entryCta {
   align-self: flex-start;
-  margin-top: 0.75rem;
+  margin-top: 1.25rem;
   padding: 0.65rem 1.1rem;
   border-radius: 999px;
   background: var(--accent);
@@ -139,6 +163,7 @@
   border: 1px solid var(--line);
   border-radius: 1.25rem;
   background: #fff;
+  box-shadow: 0 8px 24px rgb(58 37 24 / 0.04);
 }
 .statusHeading,
 .featuresHeading {
@@ -171,10 +196,10 @@
   background: #9ca3af;
 }
 .open {
-  background: #16a34a;
+  background: #237d50;
 }
 .paused {
-  background: #f59e0b;
+  background: #c84a12;
 }
 .closed {
   background: #9ca3af;
@@ -197,8 +222,9 @@
 .feature {
   padding: 1.25rem;
   border-radius: 1rem;
-  background: rgb(255 255 255 / 0.7);
+  background: #fff;
   border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgb(58 37 24 / 0.04);
 }
 .feature h3 {
   margin: 0 0 0.4rem;
@@ -218,5 +244,48 @@
 @media (min-width: 56rem) {
   .statusGrid {
     grid-template-columns: 1.2fr 1fr 1.8fr 0.7fr 0.9fr;
+  }
+}
+@media (max-width: 40rem) {
+  /* On phones the art sits in its own grid column beside the button, so it
+     shrinks instead of sliding under the button when the label is long. */
+  .entry {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 0.25rem;
+    padding: 1.35rem 0.25rem 0.35rem 1.25rem;
+  }
+  .entry > :not(.entryArt, .entryCta) {
+    grid-column: 1 / -1;
+    margin-right: 1.35rem;
+  }
+  .entryCta {
+    grid-row: 4;
+    grid-column: 1;
+    align-self: end;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .entryArt {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    grid-row: 4;
+    grid-column: 2;
+    align-self: end;
+    justify-self: end;
+    width: 100%;
+    max-width: 7.5rem;
+  }
+  .entryBody {
+    max-width: 26ch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry {
+    transition: none;
   }
 }

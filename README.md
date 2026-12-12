@@ -2,6 +2,11 @@
 
 Foundation for a six-person hackathon prototype: one parcel station, one shared queue, a student collection agent, and a staff operations agent. Business Rules v1.1 fixes daily operation at 14:00–17:00 Asia/Kuala_Lumpur and expires unfinished tickets at closing. The Phase 1A backend branch adds versioned SQL migrations, a browser-session bootstrap, read adapters, and isolated atomic-issuance/token primitives. Live issuance remains blocked pending M1/M2 security review; staff actions, Supabase Auth integration, Realtime and Agent behavior are **not implemented**.
 
+## Live demo
+
+Production (Vercel, Singapore): **https://parcelflow-ai.vercel.app** — `/` landing page, `/student` student space, `/staff` staff console, `/api/health` health check.
+The older address https://ai-agent-innovation-competition.vercel.app still serves the same deployment, but use the new one in submissions, demos and tests. Browser-session cookies are host-only, so a ticket taken on one address is not recovered on the other.
+
 ## Start locally
 
 1. Install Node.js 22 and pnpm 11.25.0, then run `pnpm install --frozen-lockfile`.
