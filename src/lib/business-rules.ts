@@ -48,6 +48,7 @@ export const COMPETITION_RULES = {
     dailyPrefix: "A",
     minimumNumberDigits: 3,
     noCrossDayCarryover: true,
+    // Defaults only: a Manager sets the live daily window (Business Rules v1.2).
     openingTime: "14:00",
     closingTime: "17:00",
     expireUnfinishedAtClosing: true,
@@ -68,7 +69,10 @@ export const COMPETITION_RULES = {
     ],
     automaticSkip: false,
     recallResetsNoShowTimer: false,
+    // Default grace period; a Manager may set 60-600 s (Business Rules v1.3).
     noShowTimeoutSeconds: 180,
+    noShowTimeoutMinSeconds: 60,
+    noShowTimeoutMaxSeconds: 600,
     maximumActiveTicketsPerBrowser: 1,
     maximumCalledTicketsPerStation: 1,
     approachingPeopleAheadThreshold: 3,

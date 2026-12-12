@@ -2,10 +2,18 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useI18n } from "@/lib/i18n/context";
+import { msg } from "@/lib/i18n/translate";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import type { StudentTicketStatus } from "../types";
+import { formatClock, hoursLabel } from "../utilities/time";
 import { Icon } from "./icon";
-import { EstimateNote, Freshness, LoadingState } from "./common";
+import {
+  EstimateNote,
+  Freshness,
+  LoadingState,
+  StationAnnouncement,
+} from "./common";
 import styles from "../student.module.css";
 
 const descriptions: Record<
@@ -13,32 +21,36 @@ const descriptions: Record<
   { title: string; detail: string }
 > = {
   waiting: {
-    title: "You’re in the flow.",
-    detail: "Keep this page handy. Your place is saved in this browser.",
+    title: msg("You’re in the flow."),
+    detail: msg("Keep this page handy. Your place is saved in this browser."),
   },
   called: {
-    title: "It’s your turn.",
-    detail:
+    title: msg("It’s your turn."),
+    detail: msg(
       "Please head to the collection counter. Staff will verify your parcel.",
+    ),
   },
   completed: {
-    title: "All picked up.",
-    detail: "Your collection is complete. Enjoy the rest of your day.",
+    title: msg("All picked up."),
+    detail: msg("Your collection is complete. Enjoy the rest of your day."),
   },
   skipped: {
-    title: "Your turn was missed.",
-    detail:
+    title: msg("Your turn was missed."),
+    detail: msg(
       "This ticket cannot be restored. Get a new ticket during opening hours.",
+    ),
   },
   cancelled: {
-    title: "Plans change. That’s okay.",
-    detail:
+    title: msg("Plans change. That’s okay."),
+    detail: msg(
       "Your ticket is cancelled. Join again during opening hours when you’re ready.",
+    ),
   },
   expired: {
-    title: "A fresh start next time.",
-    detail:
-      "This ticket expired at closing. It cannot be used on another day. Return during the next 2:00 PM–5:00 PM opening period for a new ticket.",
+    title: msg("A fresh start next time."),
+    detail: msg(
+      "This ticket expired at closing. It cannot be used on another day. Return during the next opening period for a new ticket.",
+    ),
   },
 };
 export function StudentTicketPage() {
@@ -46,6 +58,7 @@ export function StudentTicketPage() {
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
   const action = useStudentAction();
   const dialog = useRef<HTMLDialogElement>(null);
+  const { t, tm } = useI18n();
   if (!snapshot) return <LoadingState />;
   const { ticket, queue, activeTicket, estimate } = snapshot;
   if (!ticket)
@@ -54,17 +67,19 @@ export function StudentTicketPage() {
         <span className={styles.emptyIcon}>
           <Icon name="ticket" size={40} />
         </span>
-        <p className={styles.eyebrow}>YOUR CAMPUS PASS</p>
-        <h1>Your next pickup starts here.</h1>
+        <p className={styles.eyebrow}>{t("YOUR CAMPUS PASS")}</p>
+        <h1>{t("Your next pickup starts here.")}</h1>
         <p>
           {demo
-            ? "No synthetic ticket is saved in this browser yet."
-            : "No active ticket was recovered. If your ticket is terminal or your cookie was lost, reopen your private link."}
+            ? t("No synthetic ticket is saved in this browser yet.")
+            : t(
+                "No active ticket was recovered. If your ticket is terminal or your cookie was lost, reopen your private link.",
+              )}
           <br />
-          Join during opening hours and we’ll keep your place.
+          {t("Join during opening hours and we’ll keep your place.")}
         </p>
         <Link href={href("/student")} className={styles.primaryButton}>
-          Check the queue <Icon name="arrow" />
+          {t("Check the queue")} <Icon name="arrow" />
         </Link>
       </section>
     );
@@ -77,21 +92,22 @@ export function StudentTicketPage() {
     <>
       <div className={styles.pageHeading}>
         <div>
-          <p className={styles.eyebrow}>YOUR CAMPUS PASS</p>
+          <p className={styles.eyebrow}>{t("YOUR CAMPUS PASS")}</p>
           <h1>
-            My Ticket<span className={styles.headingDot}>.</span>
+            {t("My Ticket")}
+            <span className={styles.headingDot}>.</span>
           </h1>
-          <p>A clear place in line. A little peace of mind.</p>
+          <p>{t("A clear place in line. A little peace of mind.")}</p>
         </div>
         <span className={styles.outlineBadge}>
           <Icon name="shield" size={16} />{" "}
           {activeTicket && activeTicket.id === ticket.id
             ? snapshot.persistenceAvailable
-              ? "Saved in this browser"
-              : "Saved for this session only"
+              ? t("Saved in this browser")
+              : t("Saved for this session only")
             : ticket.status === "waiting" || ticket.status === "called"
-              ? "Private ticket link"
-              : "Last ticket · inactive"}
+              ? t("Private ticket link")
+              : t("Last ticket · inactive")}
         </span>
       </div>
       {near && (
@@ -100,13 +116,18 @@ export function StudentTicketPage() {
           <div>
             <strong>
               {ticket.peopleAhead === 0
-                ? "You’re next in line."
-                : "Your turn is getting close."}
+                ? t("You’re next in line.")
+                : t("Your turn is getting close.")}
             </strong>
             <p>
               {ticket.peopleAhead === 0
-                ? "Wait for your number to be called. You have not been called yet."
-                : `Only ${ticket.peopleAhead} people ahead. Stay nearby and keep this page open.`}
+                ? t(
+                    "Wait for your number to be called. You have not been called yet.",
+                  )
+                : t(
+                    "Only {count} people ahead. Stay nearby and keep this page open.",
+                    { count: ticket.peopleAhead ?? 0 },
+                  )}
             </p>
           </div>
         </div>
@@ -114,71 +135,80 @@ export function StudentTicketPage() {
       <div className={styles.ticketGrid}>
         <section
           className={`${styles.ticketCard} ${styles[ticket.status]}`}
-          aria-label="Your ticket"
+          aria-label={t("Your ticket")}
           data-ticket-id={ticket.id}
         >
           <div className={styles.ticketCardTop}>
             <span>
               <Icon name="box" size={20} /> ParcelFlow AI
             </span>
-            <span className={styles.ticketStatus}>{ticket.status}</span>
+            <span className={styles.ticketStatus}>{t(ticket.status)}</span>
           </div>
           <div className={styles.ticketMain}>
-            <span className={styles.sectionLabel}>YOUR TICKET NUMBER</span>
+            <span className={styles.sectionLabel}>
+              {t("YOUR TICKET NUMBER")}
+            </span>
             <strong data-testid="ticket-number" className={styles.ticketNumber}>
               {ticket.displayNumber}
             </strong>
-            <h2>{description.title}</h2>
+            <h2>{t(description.title)}</h2>
             <p>
               {ticket.status === "waiting" && !snapshot.persistenceAvailable
-                ? "Keep this page open. This ticket is stored only for this session; refresh recovery is unavailable."
+                ? t(
+                    "Keep this page open. This ticket is stored only for this session; refresh recovery is unavailable.",
+                  )
                 : !demo &&
                     ticket.status === "waiting" &&
                     activeTicket?.id !== ticket.id
-                  ? "Keep your private link safe. Reopen that link to recover this ticket if you refresh or leave this page."
-                  : description.detail}
+                  ? t(
+                      "Keep your private link safe. Reopen that link to recover this ticket if you refresh or leave this page.",
+                    )
+                  : t(description.detail)}
             </p>
           </div>
           <div className={styles.ticketTear} />
           <div className={styles.ticketDetails}>
             <span>
-              Collection point<strong>{queue.stationName}</strong>
+              {t("Collection point")}
+              <strong>{queue.stationName}</strong>
             </span>
             <span>
-              Operating date<strong>{ticket.operatingDate}</strong>
+              {t("Operating date")}
+              <strong>{ticket.operatingDate}</strong>
             </span>
           </div>
           <div className={styles.ticketBarcode} aria-hidden="true" />
           <p className={styles.barcodeCaption}>
             {demo
-              ? "SYNTHETIC CAMPUS PASS · NOT A PARCEL RECEIPT"
-              : "QUEUE TICKET · NOT A PARCEL RECEIPT"}
+              ? t("SYNTHETIC CAMPUS PASS · NOT A PARCEL RECEIPT")
+              : t("QUEUE TICKET · NOT A PARCEL RECEIPT")}
           </p>
         </section>
         <section className={styles.ticketSide}>
           <div className={styles.whiteCard}>
             <div className={styles.cardHeading}>
-              <h2>Your queue, at a glance</h2>
+              <h2>{t("Your queue, at a glance")}</h2>
               <Icon name="wifi" />
             </div>
+            <StationAnnouncement />
             <div className={styles.ticketMetrics}>
               <div>
-                <span>Now serving</span>
+                <span>{t("Now serving")}</span>
                 <strong>{queue.currentlyCalled ?? "—"}</strong>
               </div>
               <div>
-                <span>People ahead</span>
+                <span>{t("People ahead")}</span>
                 <strong>
                   {ticket.status === "waiting" ? ticket.peopleAhead : "—"}
                 </strong>
               </div>
               <div>
-                <span>Estimated time to call</span>
+                <span>{t("Estimated time to call")}</span>
                 <strong>
                   {ticket.status === "waiting"
-                    ? `~${estimate.minutes} min`
+                    ? t("~{minutes} min", { minutes: estimate.minutes })
                     : ticket.status === "called"
-                      ? "Your turn"
+                      ? t("Your turn")
                       : "—"}
                 </strong>
               </div>
@@ -189,16 +219,21 @@ export function StudentTicketPage() {
           <div className={styles.guidanceCard}>
             <Icon name="clock" />
             <div>
-              <strong>A quick heads-up</strong>
+              <strong>{t("A quick heads-up")}</strong>
               <p>
-                Daily pickup: 2:00 PM–5:00 PM, Kuala Lumpur time. Unfinished
-                tickets expire at 5:00 PM. There’s no overnight queue.
+                {t(
+                  "Daily pickup: {hours}, Kuala Lumpur time. Unfinished tickets expire at {closes}. There’s no overnight queue.",
+                  {
+                    hours: hoursLabel(snapshot.hours),
+                    closes: formatClock(snapshot.hours.closes),
+                  },
+                )}
               </p>
             </div>
           </div>
           {action.error && (
             <p role="alert" className={styles.inlineError}>
-              {action.error}
+              {tm(action.error)}
             </p>
           )}
           {ticket.status === "waiting" ? (
@@ -207,11 +242,11 @@ export function StudentTicketPage() {
               disabled={action.busy}
               onClick={() => dialog.current?.showModal()}
             >
-              Cancel my ticket
+              {t("Cancel my ticket")}
             </button>
           ) : (
             <Link href={href("/student")} className={styles.secondaryButton}>
-              Back to the queue <Icon name="arrow" size={18} />
+              {t("Back to the queue")} <Icon name="arrow" size={18} />
             </Link>
           )}
           {api.privateTicketLink?.(ticket.id) && (
@@ -221,7 +256,9 @@ export function StudentTicketPage() {
                 const link = api.privateTicketLink?.(ticket.id);
                 if (!navigator.clipboard) {
                   setLinkNotice(
-                    "Clipboard access is unavailable. Keep this page open; the private link was not copied.",
+                    t(
+                      "Clipboard access is unavailable. Keep this page open; the private link was not copied.",
+                    ),
                   );
                   return;
                 }
@@ -229,16 +266,20 @@ export function StudentTicketPage() {
                   void navigator.clipboard.writeText(link).then(
                     () =>
                       setLinkNotice(
-                        "Private link copied. Keep it private; it grants access to this ticket.",
+                        t(
+                          "Private link copied. Keep it private; it grants access to this ticket.",
+                        ),
                       ),
                     () =>
                       setLinkNotice(
-                        "Clipboard access failed. Keep this page open; the private link was not copied.",
+                        t(
+                          "Clipboard access failed. Keep this page open; the private link was not copied.",
+                        ),
                       ),
                   );
               }}
             >
-              Copy private ticket link
+              {t("Copy private ticket link")}
             </button>
           )}
           {linkNotice && <p role="status">{linkNotice}</p>}
@@ -248,8 +289,8 @@ export function StudentTicketPage() {
           >
             <Icon name="spark" />
             <span>
-              Need help planning your pickup?
-              <strong>Ask your AI Assistant</strong>
+              {t("Need help planning your pickup?")}
+              <strong>{t("Ask your AI Assistant")}</strong>
             </span>
             <Icon name="chevron" size={18} />
           </Link>
@@ -263,17 +304,19 @@ export function StudentTicketPage() {
         <span className={styles.emptyIcon}>
           <Icon name="ticket" size={28} />
         </span>
-        <h2 id="cancel-heading">Leave the queue?</h2>
+        <h2 id="cancel-heading">{t("Leave the queue?")}</h2>
         <p>
-          Cancel ticket {ticket.displayNumber}? You’ll lose this place. You can
-          get a new ticket during opening hours.
+          {t(
+            "Cancel ticket {ticket}? You’ll lose this place. You can get a new ticket during opening hours.",
+            { ticket: ticket.displayNumber },
+          )}
         </p>
         <div>
           <button
             className={styles.secondaryButton}
             onClick={() => dialog.current?.close()}
           >
-            Keep my ticket
+            {t("Keep my ticket")}
           </button>
           <button
             className={styles.dangerButton}
@@ -291,7 +334,7 @@ export function StudentTicketPage() {
               });
             }}
           >
-            {action.busy ? "Cancelling…" : "Yes, cancel ticket"}
+            {action.busy ? t("Cancelling…") : t("Yes, cancel ticket")}
           </button>
         </div>
       </dialog>

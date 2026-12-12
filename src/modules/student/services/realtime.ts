@@ -256,7 +256,7 @@ export class StudentSync {
         void this.refresh();
         this.scheduleBoundary();
       },
-      nextBoundary(this.clock.now()) + 30,
+      nextBoundary(this.clock.now(), this.state.snapshot?.hours) + 30,
     );
   }
   stop() {

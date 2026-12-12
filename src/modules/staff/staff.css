@@ -97,6 +97,8 @@
   border-right: 1px solid var(--pf-border);
 }
 .pf-brand {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   gap: 11px;
   align-items: center;
@@ -864,6 +866,29 @@
 .pf-settings {
   max-width: 650px;
 }
+.pf-hours-form {
+  border-top: 1px solid var(--pf-border);
+  margin-top: 24px;
+  padding-top: 15px;
+}
+.pf-hours-form h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.pf-hours-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.pf-hours-row label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 160px;
+}
+.pf-hours-form p {
+  margin: 0;
+  color: var(--pf-muted);
+}
 .pf-settings-policy {
   border-top: 1px solid var(--pf-border);
   margin-top: 24px;
@@ -1100,4 +1125,33 @@
   .pf-queue table :is(th, td) {
     padding-inline: 4px;
   }
+}
+.pf-login-card .pf-login-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.pf-login-card .pf-login-top .pf-lang-toggle {
+  justify-content: center;
+  width: auto;
+}
+.pf-live-announcement {
+  border-bottom: 1px solid var(--pf-border);
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+}
+.pf-live-meta {
+  margin-top: 5px;
+  color: var(--pf-muted);
+}
+.pf-live-announcement blockquote {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px solid #eed6bf;
+  border-radius: 8px;
+  background: #fff6e9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

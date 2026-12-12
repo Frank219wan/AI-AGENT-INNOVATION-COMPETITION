@@ -313,3 +313,32 @@ for (const width of [375, 390, 430, 768, 1440]) {
     await expect(dialog).not.toBeVisible();
   });
 }
+
+test("staff-approved station announcement is shown verbatim on home and ticket pages", async ({
+  page,
+}) => {
+  const { state } = await httpFixture(page);
+  const text =
+    "Synthetic notice: counter closes 10 minutes early today. Please come before 4:50 PM.";
+  state.queue.announcement = text;
+  await page.goto("/student");
+  const note = page.getByRole("note", { name: "Station announcement" });
+  await expect(note).toContainText(text);
+  await openConfirmation(page);
+  await confirm(page);
+  await expect(page.getByTestId("ticket-number")).toHaveText("A023");
+  await expect(
+    page.getByRole("note", { name: "Station announcement" }),
+  ).toContainText(text);
+  expect(state.writes.some((w) => w.path.includes("announcement"))).toBe(false);
+});
+
+test("no announcement block when the station has none", async ({ page }) => {
+  const { state } = await httpFixture(page);
+  state.queue.announcement = null;
+  await page.goto("/student");
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+  await expect(
+    page.getByRole("note", { name: "Station announcement" }),
+  ).toHaveCount(0);
+});

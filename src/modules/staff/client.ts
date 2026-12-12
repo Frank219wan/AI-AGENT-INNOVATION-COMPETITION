@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type {
   Announcement,
   ApprovalHandle,
+  CurrentAnnouncement,
   announcementApprovalRequestSchema,
   publishAnnouncementRequestSchema,
 } from "@/lib/contracts/approvals";
@@ -10,6 +11,8 @@ import type {
   StaffAction,
   StaffQueueSnapshot,
   issuanceControlRequestSchema,
+  StationHoursRequest,
+  NoShowTimeoutRequest,
   stationSettingsPatchSchema,
 } from "@/lib/contracts/queue";
 
@@ -30,6 +33,20 @@ interface QueueActions {
   setIssuance(
     request: z.infer<typeof issuanceControlRequestSchema>,
   ): Promise<void>;
+  approve(
+    request: z.infer<typeof announcementApprovalRequestSchema>,
+  ): Promise<ApprovalHandle>;
+  publish(
+    request: z.infer<typeof publishAnnouncementRequestSchema>,
+  ): Promise<Announcement>;
+  // The live announcement, or null. Editing republishes through approve/publish.
+  currentAnnouncement(): Promise<CurrentAnnouncement | null>;
+  // Direct staff action confirmed in the console; no Agent tool can call it.
+  withdraw(announcementId: string): Promise<void>;
+  // Manager only (Business Rules v1.2). Refused while unfinished tickets exist.
+  setHours(request: StationHoursRequest): Promise<void>;
+  // Manager only (Business Rules v1.3). Refused while a ticket is called.
+  setNoShowTimeout(request: NoShowTimeoutRequest): Promise<void>;
 }
 
 export interface QueueClient extends QueueActions {
@@ -41,12 +58,6 @@ export interface DemoStaffClient extends QueueActions {
   saveSettings(
     request: z.infer<typeof stationSettingsPatchSchema>,
   ): Promise<void>;
-  approve(
-    request: z.infer<typeof announcementApprovalRequestSchema>,
-  ): Promise<ApprovalHandle>;
-  publish(
-    request: z.infer<typeof publishAnnouncementRequestSchema>,
-  ): Promise<Announcement>;
 }
 
 export type StaffClient = QueueClient | DemoStaffClient;

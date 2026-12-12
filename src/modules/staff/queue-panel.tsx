@@ -5,6 +5,8 @@ import type {
 } from "@/lib/contracts/queue";
 import type { TicketStatus } from "@/lib/contracts/common";
 import { COMPETITION_RULES } from "@/lib/business-rules";
+import { useI18n } from "@/lib/i18n/context";
+import { msg } from "@/lib/i18n/translate";
 import { Icon } from "./icons";
 
 export const stationTime = new Intl.DateTimeFormat("en-MY", {
@@ -15,25 +17,27 @@ export const stationTime = new Intl.DateTimeFormat("en-MY", {
 });
 
 export const statusLabels: Record<TicketStatus, string> = {
-  waiting: "Waiting",
-  called: "Called",
-  completed: "Completed",
-  skipped: "Skipped",
-  cancelled: "Cancelled",
-  expired: "Expired",
+  waiting: msg("Waiting"),
+  called: msg("Called"),
+  completed: msg("Completed"),
+  skipped: msg("Skipped"),
+  cancelled: msg("Cancelled"),
+  expired: msg("Expired"),
 };
 
 export function Status({ value }: { value: TicketStatus }) {
+  const { t } = useI18n();
   return (
     <span className={`pf-badge pf-${value}`}>
       <i />
-      {statusLabels[value]}
+      {t(statusLabels[value])}
     </span>
   );
 }
 
 export function WaitInfo({ snapshot }: { snapshot: StaffQueueSnapshot }) {
   // The staff queue history is truncated. A full sample comes from the future M5 adapter.
+  const { t } = useI18n();
   const assumedMinutes =
     COMPETITION_RULES.agent.waitEstimate.fallbackServiceMinutes;
   const calledRemaining = snapshot.current?.calledAt
@@ -50,9 +54,13 @@ export function WaitInfo({ snapshot }: { snapshot: StaffQueueSnapshot }) {
   return (
     <>
       <strong>
-        {snapshot.operatingStatus === "closed" ? "—" : `~${estimate} min`}
+        {snapshot.operatingStatus === "closed"
+          ? "—"
+          : t("~{minutes} min", { minutes: estimate })}
       </strong>
-      <small>{assumedMinutes} min assumed per pickup</small>
+      <small>
+        {t("{minutes} min assumed per pickup", { minutes: assumedMinutes })}
+      </small>
     </>
   );
 }
@@ -98,6 +106,7 @@ export function QueuePanel({
 }) {
   const [history, setHistory] = useState(false);
   const [search, setSearch] = useState("");
+  const { t } = useI18n();
   const items = history ? snapshot.recent : snapshot.waiting;
   const rows = items
     .map((ticket, index) => ({ ticket, position: index + 1 }))
@@ -108,40 +117,42 @@ export function QueuePanel({
     <section className="pf-panel pf-queue" aria-labelledby="pf-queue-title">
       <div className="pf-panel-heading">
         <div>
-          <h2 id="pf-queue-title">Pickup queue</h2>
+          <h2 id="pf-queue-title">{t("Pickup queue")}</h2>
           <p>
             {history
-              ? "Latest terminal tickets for this shift"
-              : "Tickets are called in arrival order"}
+              ? t("Latest terminal tickets for this shift")
+              : t("Tickets are called in arrival order")}
           </p>
         </div>
         {!history && (
-          <span className="pf-count">{snapshot.waitingCount} waiting</span>
+          <span className="pf-count">
+            {t("{count} waiting", { count: snapshot.waitingCount })}
+          </span>
         )}
       </div>
       <div className="pf-queue-tools">
-        <div className="pf-switch" aria-label="Queue view">
+        <div className="pf-switch" aria-label={t("Queue view")}>
           <button
             type="button"
             aria-pressed={!history}
             onClick={() => setHistory(false)}
           >
-            Waiting
+            {t("Waiting")}
           </button>
           <button
             type="button"
             aria-pressed={history}
             onClick={() => setHistory(true)}
           >
-            History
+            {t("History")}
           </button>
         </div>
         <label className="pf-search">
           <Icon name="search" size={17} />
           <input
             type="search"
-            aria-label="Find a ticket"
-            placeholder="Find ticket..."
+            aria-label={t("Find a ticket")}
+            placeholder={t("Find ticket...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -151,10 +162,10 @@ export function QueuePanel({
         <table>
           <thead>
             <tr>
-              <th scope="col">Order</th>
-              <th scope="col">Ticket</th>
-              <th scope="col">Status</th>
-              <th scope="col">{history ? "Updated" : "Joined"}</th>
+              <th scope="col">{t("Order")}</th>
+              <th scope="col">{t("Ticket")}</th>
+              <th scope="col">{t("Status")}</th>
+              <th scope="col">{history ? t("Updated") : t("Joined")}</th>
             </tr>
           </thead>
           <tbody>
@@ -171,16 +182,18 @@ export function QueuePanel({
         {rows.length === 0 && (
           <p className="pf-empty">
             {search.trim()
-              ? "No tickets match this search."
+              ? t("No tickets match this search.")
               : history
-                ? "No completed or closed tickets yet."
-                : "The waiting queue is empty."}
+                ? t("No completed or closed tickets yet.")
+                : t("The waiting queue is empty.")}
           </p>
         )}
       </div>
       {!history && snapshot.waitingCount > items.length && (
         <p className="pf-table-note">
-          Showing the first {items.length} waiting tickets.
+          {t("Showing the first {count} waiting tickets.", {
+            count: items.length,
+          })}
         </p>
       )}
     </section>
@@ -204,22 +217,25 @@ export function CurrentTicket({
     : 0;
   const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const locked = busy || snapshot.operatingStatus === "closed";
+  const { t } = useI18n();
   return (
     <section className="pf-panel pf-serving" aria-labelledby="pf-serving-title">
       <div className="pf-panel-heading">
         <h2 id="pf-serving-title">
           <Icon name="megaphone" size={21} />
-          Now serving
+          {t("Now serving")}
         </h2>
-        <span className="pf-counter">Counter 01</span>
+        <span className="pf-counter">{t("Counter 01")}</span>
       </div>
       <div className="pf-ticket">
-        <span>{current ? "CURRENT TICKET" : "COUNTER STATUS"}</span>
-        <strong>{current?.displayNumber ?? "Available"}</strong>
+        <span>{current ? t("CURRENT TICKET") : t("COUNTER STATUS")}</span>
+        <strong>{current?.displayNumber ?? t("Available")}</strong>
         <small>
           {current?.calledAt
-            ? `Called at ${stationTime.format(new Date(current.calledAt))}`
-            : "No ticket currently called"}
+            ? t("Called at {time}", {
+                time: stationTime.format(new Date(current.calledAt)),
+              })
+            : t("No ticket currently called")}
         </small>
       </div>
       <div className="pf-serving-actions">
@@ -231,7 +247,7 @@ export function CurrentTicket({
               onClick={() => onAction("complete")}
             >
               <Icon name="check" />
-              Complete pickup
+              {t("Complete pickup")}
             </button>
             <div className="pf-serving-secondary">
               <button
@@ -240,7 +256,7 @@ export function CurrentTicket({
                 onClick={() => onAction("recall")}
               >
                 <Icon name="refresh" size={17} />
-                Recall
+                {t("Recall")}
               </button>
               <button
                 className="pf-btn"
@@ -248,7 +264,8 @@ export function CurrentTicket({
                 onClick={() => onAction("skip")}
               >
                 <Icon name="next" size={17} />
-                Skip{seconds > 0 && <small>{timer}</small>}
+                {t("Skip")}
+                {seconds > 0 && <small>{timer}</small>}
               </button>
             </div>
           </>
@@ -259,15 +276,19 @@ export function CurrentTicket({
             onClick={() => onAction("call_next")}
           >
             <Icon name="megaphone" />
-            Call next
+            {t("Call next")}
             {snapshot.waiting[0] && ` · ${snapshot.waiting[0].displayNumber}`}
           </button>
         )}
         {current && (
           <p className="pf-help">
             {seconds > 0
-              ? "Skip unlocks 3 minutes after the first call."
-              : "Skip if the customer has not arrived."}
+              ? t("Skip unlocks {seconds} seconds after the first call.", {
+                  seconds:
+                    snapshot.noShowTimeoutSeconds ??
+                    COMPETITION_RULES.queue.noShowTimeoutSeconds,
+                })
+              : t("Skip if the customer has not arrived.")}
           </p>
         )}
       </div>

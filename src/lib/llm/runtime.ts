@@ -83,18 +83,15 @@ export async function runAgent(options: {
           }),
           remaining,
         );
-      } catch {
+      } catch (error) {
+        const timedOut = isTimeout(error, controller, deadline);
         return {
-          text:
-            controller.signal.aborted || Date.now() >= deadline
-              ? "Agent request timed out."
-              : "AI is temporarily unavailable.",
+          text: timedOut
+            ? "Agent request timed out."
+            : "AI is temporarily unavailable.",
           messages,
           toolCallCount,
-          status:
-            controller.signal.aborted || Date.now() >= deadline
-              ? "timeout"
-              : "provider_unavailable",
+          status: timedOut ? "timeout" : "provider_unavailable",
         };
       }
       if (!response.toolCalls.length) {
@@ -177,16 +174,15 @@ export async function runAgent(options: {
             toolCallId: callId,
             content: JSON.stringify(result),
           });
-        } catch {
+        } catch (error) {
+          const timedOut = isTimeout(error, controller, deadline);
           return {
-            text: controller.signal.aborted
+            text: timedOut
               ? "Agent request timed out."
               : "Agent data is temporarily unavailable.",
             messages,
             toolCallCount,
-            status: controller.signal.aborted
-              ? "timeout"
-              : "provider_unavailable",
+            status: timedOut ? "timeout" : "provider_unavailable",
           };
         }
       }
@@ -197,10 +193,26 @@ export async function runAgent(options: {
   }
 }
 
+// Node timers may fire a millisecond before Date.now() reaches the deadline,
+// so a deadline rejection is identified by its type, not by the clock.
+class DeadlineError extends Error {}
+
+function isTimeout(
+  error: unknown,
+  controller: AbortController,
+  deadline: number,
+): boolean {
+  return (
+    error instanceof DeadlineError ||
+    controller.signal.aborted ||
+    Date.now() >= deadline
+  );
+}
+
 function withinDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
-  if (ms <= 0) return Promise.reject(new Error("timeout"));
+  if (ms <= 0) return Promise.reject(new DeadlineError("timeout"));
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    const timer = setTimeout(() => reject(new DeadlineError("timeout")), ms);
     promise.then(
       (value) => {
         clearTimeout(timer);

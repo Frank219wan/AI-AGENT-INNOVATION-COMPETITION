@@ -92,3 +92,50 @@ test("the mobile workspace has no horizontal overflow and shows the counter", as
     390,
   );
 });
+
+test("staff see the live announcement, edit it through review, and withdraw it", async ({
+  page,
+}) => {
+  await page.goto("/staff?demo=staff");
+  await page
+    .getByRole("button", { name: "Operations Agent", exact: true })
+    .click();
+  const live = page.locator(".pf-live-announcement");
+  await expect(live).toContainText(
+    "No announcement is live. Students see none.",
+  );
+  const first = "Demo notice: counter closes at 16:50 today.";
+  await page.getByLabel("Announcement text").fill(first);
+  await page.getByRole("button", { name: "Review announcement" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByRole("status")).toHaveText(/Announcement published/);
+  await expect(live.locator("blockquote")).toHaveText(first);
+  await expect(live).toContainText("Students see it today");
+
+  // Edit only pre-fills the draft; publishing still needs the review dialog.
+  await page.getByLabel("Announcement text").fill("");
+  await live.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByLabel("Announcement text")).toHaveValue(first);
+  await expect(page.getByLabel("Announcement text")).toBeFocused();
+  await expect(live.locator("blockquote")).toHaveText(first);
+  const edited = "Demo notice: counter closes at 16:45 today.";
+  await page.getByLabel("Announcement text").fill(edited);
+  await page.getByRole("button", { name: "Review announcement" }).click();
+  expect(await dialog.locator("blockquote").textContent()).toBe(edited);
+  await dialog.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(live.locator("blockquote")).toHaveText(edited);
+
+  // Withdraw asks first; cancelling keeps it live.
+  await live.getByRole("button", { name: "Withdraw" }).click();
+  await expect(dialog).toContainText("Withdraw announcement?");
+  expect(await dialog.locator("blockquote").textContent()).toBe(edited);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(live.locator("blockquote")).toHaveText(edited);
+  await live.getByRole("button", { name: "Withdraw" }).click();
+  await dialog.getByRole("button", { name: "Withdraw" }).click();
+  await expect(page.getByRole("status")).toHaveText(/Announcement withdrawn/);
+  await expect(live).toContainText(
+    "No announcement is live. Students see none.",
+  );
+});

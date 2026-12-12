@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ApiError } from "@/lib/contracts/common";
 import {
   issuanceStatusSchema,
+  stationHoursResultSchema,
   staffActionResultSchema,
   staffQueueSnapshotSchema,
   staffTicketViewSchema,
@@ -10,6 +11,11 @@ import {
   type StaffAction,
   type StaffActionResult,
   type StaffQueueSnapshot,
+  type StationHoursRequest,
+  type StationHoursResult,
+  type NoShowTimeoutRequest,
+  type NoShowTimeoutResult,
+  noShowTimeoutResultSchema,
 } from "@/lib/contracts/queue";
 import { callRpc } from "./db";
 
@@ -22,6 +28,8 @@ export const STAFF_CONFLICT_REASONS = [
   "STALE_VERSION",
   "NO_SHOW_TIMER",
   "IDEMPOTENCY_MISMATCH",
+  "ACTIVE_TICKETS",
+  "SERVING_TICKET",
 ] as const;
 type StaffConflictReason = (typeof STAFF_CONFLICT_REASONS)[number];
 
@@ -153,4 +161,60 @@ export async function setIssuance(input: {
   if (sqlCode(raw) !== "OK") return failure(raw);
   const parsed = issuanceOk.parse(raw);
   return { ok: true, status: { ...parsed.status, changed: parsed.changed } };
+}
+
+const hoursOk = z.object({
+  code: z.literal("OK"),
+  changed: z.boolean(),
+  hours: stationHoursResultSchema.omit({ changed: true }),
+});
+
+// Manager-only. The database re-checks the role and refuses while unfinished
+// tickets exist, so an issued ticket's closing time never moves.
+export async function setStationHours(
+  input: { authUserId: string } & StationHoursRequest,
+): Promise<{ ok: true; hours: StationHoursResult } | StaffFailure> {
+  const raw = await callRpc("staff_set_hours", {
+    p_auth_user_id: input.authUserId,
+    p_open_time: input.open,
+    p_close_time: input.close,
+    p_expected_version: input.expectedVersion ?? null,
+  });
+  if (sqlCode(raw) !== "OK") {
+    const result = failure(raw);
+    return result.code === "FORBIDDEN"
+      ? { ...result, message: "Manager role required to change hours" }
+      : result;
+  }
+  const parsed = hoursOk.parse(raw);
+  return { ok: true, hours: { ...parsed.hours, changed: parsed.changed } };
+}
+
+const noShowOk = z.object({
+  code: z.literal("OK"),
+  changed: z.boolean(),
+  setting: noShowTimeoutResultSchema.omit({ changed: true }),
+});
+
+// Manager-only (Business Rules v1.3). The database re-checks the role and the
+// 60-600 s range, and refuses while a ticket is called.
+export async function setNoShowTimeout(
+  input: { authUserId: string } & NoShowTimeoutRequest,
+): Promise<{ ok: true; setting: NoShowTimeoutResult } | StaffFailure> {
+  const raw = await callRpc("staff_set_no_show_timeout", {
+    p_auth_user_id: input.authUserId,
+    p_seconds: input.seconds,
+    p_expected_version: input.expectedVersion ?? null,
+  });
+  if (sqlCode(raw) !== "OK") {
+    const result = failure(raw);
+    return result.code === "FORBIDDEN"
+      ? {
+          ...result,
+          message: "Manager role required to change the no-show wait",
+        }
+      : result;
+  }
+  const parsed = noShowOk.parse(raw);
+  return { ok: true, setting: { ...parsed.setting, changed: parsed.changed } };
 }

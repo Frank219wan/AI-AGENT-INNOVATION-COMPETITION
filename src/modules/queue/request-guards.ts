@@ -23,17 +23,18 @@ export function isJsonContentType(request: Request): boolean {
 /** Read a small JSON body; rejects oversize or malformed input. */
 export async function readSmallJson(
   request: Request,
+  maxBytes = MAX_WRITE_BODY_BYTES,
 ): Promise<{ ok: true; value: unknown } | { ok: false }> {
   const declared = request.headers.get("content-length");
   if (declared !== null) {
     const length = Number(declared);
-    if (!Number.isSafeInteger(length) || length > MAX_WRITE_BODY_BYTES) {
+    if (!Number.isSafeInteger(length) || length > maxBytes) {
       return { ok: false };
     }
   }
   try {
     const text = await request.text();
-    if (Buffer.byteLength(text, "utf8") > MAX_WRITE_BODY_BYTES) {
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
       return { ok: false };
     }
     return { ok: true, value: JSON.parse(text) };

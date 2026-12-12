@@ -43,6 +43,17 @@ export const RPC_SIGNATURES = {
     "p_reason",
     "p_expected_version",
   ],
+  staff_set_hours: [
+    "p_auth_user_id",
+    "p_open_time",
+    "p_close_time",
+    "p_expected_version",
+  ],
+  staff_set_no_show_timeout: [
+    "p_auth_user_id",
+    "p_seconds",
+    "p_expected_version",
+  ],
   issue_ticket_with_approval_hex: [
     "p_station_id",
     "p_browser_digest_hex",
@@ -54,6 +65,8 @@ export const RPC_SIGNATURES = {
     "p_key_version",
   ],
   create_issue_approval_hex: ["p_station_id", "p_browser_digest_hex"],
+  // Migration 002. p_browser_digest is bytea: pass "\\x" + 64 hex characters.
+  charge_agent_request: ["p_station_id", "p_browser_digest"],
   create_announcement_approval: ["p_auth_user_id", "p_station_id", "p_text"],
   publish_announcement: [
     "p_auth_user_id",
@@ -62,6 +75,9 @@ export const RPC_SIGNATURES = {
     "p_expected_version",
     "p_via_agent",
   ],
+  // Migration 011: live announcement read and direct staff withdrawal.
+  staff_current_announcement: ["p_auth_user_id"],
+  staff_withdraw_announcement: ["p_auth_user_id", "p_announcement_id"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RpcName = keyof typeof RPC_SIGNATURES;

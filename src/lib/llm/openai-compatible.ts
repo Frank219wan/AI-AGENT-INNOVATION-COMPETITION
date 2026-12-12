@@ -75,14 +75,19 @@ export function createOpenAICompatibleProvider(config: {
                     }
                   : { role: message.role, content: message.content },
             ),
-            tools: request.tools.map((tool) => ({
-              type: "function",
-              function: {
-                name: tool.name,
-                description: tool.description,
-                parameters: z.toJSONSchema(tool.inputSchema),
-              },
-            })),
+            tools: request.tools.map((tool) => {
+              // Some compatible services reject the JSON Schema "$schema" key.
+              const parameters = z.toJSONSchema(tool.inputSchema);
+              delete parameters.$schema;
+              return {
+                type: "function",
+                function: {
+                  name: tool.name,
+                  description: tool.description,
+                  parameters,
+                },
+              };
+            }),
             tool_choice: "auto",
           }),
           signal: controller.signal,
