@@ -7,6 +7,7 @@ export function translateFeedback(message: string, locale: Locale) {
   const rules: [RegExp, MessageKey][] = [
     [/recovery storage|journal|restore storage/i, "feedback.journal"],
     [/cancellation still needs/i, "feedback.pending.cancel"],
+    [/Agent ticket write has an unknown outcome/i, "feedback.pending.agent"],
     [/confirmed ticket request still needs/i, "feedback.pending.issue"],
     [
       /private link|private ticket link|other ticket.*substitut/i,
@@ -19,6 +20,7 @@ export function translateFeedback(message: string, locale: Locale) {
     [/too many|Retry-After|wait.*retry/i, "feedback.rate"],
     [/already.*active ticket|active ticket.*already/i, "feedback.active"],
     [/proposal.*expir|approval.*expir/i, "feedback.expired"],
+    [/approval.*already used|approval.*was already used/i, "feedback.used"],
     [
       /proposal|operating day changed|operating date changed/i,
       "feedback.proposal",

@@ -71,7 +71,9 @@ export class SyntheticAgent implements StudentAgentClient {
         stationName: queue.stationName,
         queueVersion: queue.version,
         operatingDate: queue.operatingDate,
+        createdAt: this.clock.now().toISOString(),
         expiresAt: new Date(this.clock.now().getTime() + 120_000).toISOString(),
+        requiresHumanConfirmation: true,
       };
       this.proposals.set(proposal.id, { proposal, state: "pending" });
       return {

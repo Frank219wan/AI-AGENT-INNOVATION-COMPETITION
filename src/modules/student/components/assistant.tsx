@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import { useLocale } from "../i18n/provider";
-import type { TicketProposal } from "../types";
+import { StudentError, type TicketProposal } from "../types";
 import type { MessageKey } from "../i18n/types";
 import { Icon } from "./icon";
 import { Freshness } from "./common";
@@ -20,8 +20,16 @@ const suggestions: MessageKey[] = [
   "assistant.prompt.ticket",
 ];
 export function StudentAssistant() {
-  const { agent, clock, snapshot, uncertainWrite, href, demo, agentAvailable } =
-    useStudent();
+  const {
+    agent,
+    clock,
+    snapshot,
+    uncertainWrite,
+    href,
+    demo,
+    agentAvailable,
+    agentIssueAvailable,
+  } = useStudent();
   const { t, time, date, feedback, hours } = useLocale();
   const action = useStudentAction();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -78,12 +86,22 @@ export function StudentAssistant() {
   }
   function confirm(proposal: TicketProposal) {
     void action.write(
-      () => agent.confirm(proposal.id),
+      async () => {
+        try {
+          return await agent.confirm(proposal.id);
+        } catch (error) {
+          if (!(
+            error instanceof StudentError && error.code === "OUTCOME_UNKNOWN"
+          ))
+            setPending(null);
+          throw error;
+        }
+      },
       (ticket) => {
         setPending(null);
         append({
           role: "assistant",
-          text: t("proposal.result", {
+          text: t(demo ? "proposal.result" : "proposal.result.live", {
             number: ticket.displayNumber,
             status: t(`ticket.${ticket.status}`),
           }),
@@ -116,7 +134,13 @@ export function StudentAssistant() {
               </span>
             </div>
             <small>
-              {t(demo ? "assistant.synthetic" : "assistant.unavailable")}
+              {t(
+                demo
+                  ? "assistant.synthetic"
+                  : agentAvailable === false
+                    ? "assistant.unavailable"
+                    : "assistant.liveBadge",
+              )}
             </small>
           </div>
           <div
@@ -163,43 +187,72 @@ export function StudentAssistant() {
                         <dd>{date(message.proposal.operatingDate)}</dd>
                       </div>
                       <div>
+                        <dt>{t("proposal.queueVersion")}</dt>
+                        <dd>{message.proposal.queueVersion}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("proposal.created")}</dt>
+                        <dd>{time(message.proposal.createdAt)} MYT</dd>
+                      </div>
+                      <div>
                         <dt>{t("proposal.action")}</dt>
-                        <dd>{t("proposal.issue")}</dd>
+                        <dd>
+                          {t(
+                            agentIssueAvailable === false
+                              ? "proposal.issue.live"
+                              : "proposal.issue",
+                          )}
+                        </dd>
                       </div>
                       <div>
                         <dt>{t("proposal.until")}</dt>
                         <dd>{time(message.proposal.expiresAt)} MYT</dd>
                       </div>
                     </dl>
-                    <p>{t("proposal.note")}</p>
+                    <p>
+                      {t(
+                        agentIssueAvailable === false
+                          ? "proposal.note.live"
+                          : "proposal.note",
+                      )}
+                    </p>
                     {pending === message.proposal.id &&
                     now < new Date(message.proposal.expiresAt).getTime() ? (
-                      <div className={styles.proposalActions}>
-                        <button
-                          className={styles.primaryButton}
-                          disabled={action.busy || Boolean(uncertainWrite)}
-                          onClick={() => {
-                            if (message.proposal) confirm(message.proposal);
-                          }}
-                        >
-                          {t("proposal.confirm")}
-                        </button>
-                        <button
+                      agentIssueAvailable === false ? (
+                        <Link
+                          href={href("/student")}
                           className={styles.secondaryButton}
-                          disabled={action.busy}
-                          onClick={() => {
-                            if (message.proposal)
-                              agent.decline(message.proposal.id);
-                            setPending(null);
-                            append({
-                              role: "assistant",
-                              text: t("proposal.declined"),
-                            });
-                          }}
                         >
-                          {t("proposal.decline")}
-                        </button>
-                      </div>
+                          {t("assistant.ordinary")}
+                        </Link>
+                      ) : (
+                        <div className={styles.proposalActions}>
+                          <button
+                            className={styles.primaryButton}
+                            disabled={action.busy || Boolean(uncertainWrite)}
+                            onClick={() => {
+                              if (message.proposal) confirm(message.proposal);
+                            }}
+                          >
+                            {t("proposal.confirm")}
+                          </button>
+                          <button
+                            className={styles.secondaryButton}
+                            disabled={action.busy}
+                            onClick={() => {
+                              if (message.proposal)
+                                agent.decline(message.proposal.id);
+                              setPending(null);
+                              append({
+                                role: "assistant",
+                                text: t("proposal.declined"),
+                              });
+                            }}
+                          >
+                            {t("proposal.decline")}
+                          </button>
+                        </div>
+                      )
                     ) : (
                       <p className={styles.proposalClosed}>
                         {t(
@@ -258,7 +311,7 @@ export function StudentAssistant() {
               </label>
               <input
                 id="assistant-message"
-                maxLength={1000}
+                maxLength={demo ? 1000 : 500}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t("assistant.placeholder")}

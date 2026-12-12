@@ -83,6 +83,20 @@ for (const width of [375, 390, 430, 768, 1440])
           await expect(
             page.getByRole("heading", { name: t("home.title"), exact: true }),
           ).toBeVisible();
+          await expect(
+            page.getByRole("heading", { name: t("journey.title") }),
+          ).toBeVisible();
+          for (const key of [
+            "journey.join",
+            "journey.move",
+            "journey.collect",
+          ] as const)
+            await expect(
+              page.getByRole("heading", { name: t(key) }),
+            ).toBeVisible();
+          await expect(
+            page.getByRole("link", { name: t("assistant.entry") }),
+          ).toContainText(t("assistant.ball"));
           await page
             .getByRole("button", { name: t("home.issue"), exact: true })
             .click();
@@ -251,7 +265,7 @@ test("language changes preserve input and historical messages; an Agent proposal
   await nav.getByRole("link", { name: "Home", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Campus Parcel Station" })
+      .getByRole("region", { name: "People waiting" })
       .getByText("People waiting", { exact: true })
       .locator("..")
       .locator("dd"),
@@ -276,10 +290,7 @@ test("storage denial keeps current-session language switching and navigation usa
   await expect(
     page.getByRole("heading", { name: "快递取件", exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "手机端学生导航" })
-    .getByRole("link", { name: "智能助手", exact: true })
-    .click();
+  await page.getByRole("link", { name: "AI 取件助手", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "智能助手", exact: true }),
   ).toBeVisible();

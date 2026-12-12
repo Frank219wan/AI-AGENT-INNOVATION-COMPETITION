@@ -57,7 +57,8 @@ intent and afternoon availability. Messages already sent/received are immutable
 text and are not retranslated; fixed UI, proposal labels and controls update.
 Server station names and free-form server content remain authoritative. No
 locale field is invented for M2 and no synthetic reply is presented as Live.
-Live Agent issuance and Realtime remain deferred as Frank directed.
+Live Agent ticket issuance now uses explicit student confirmation, server approval
+and the Agent issue route. Live Realtime subscriptions remain deferred.
 
 New tests check catalog/parameter parity, storage failure, plurals/time zones,
 Chinese deterministic Agent behavior, all six states, five widths in both
@@ -70,7 +71,7 @@ Final Integration authorization permits a focused M3 commit, feature-branch push
 
 Student-owned implementation for Issue #4: Home, My Ticket and AI Assistant.
 The current local branch includes origin/main through
-b1822ea (PR #24), including the merged #16, Hosted E2E runner,
+cec096e (PR #27), including the merged #16, Hosted E2E runner,
 Operations Agent, configured operating hours, team i18n and bilingual landing page. PR #16 was subsequently merged by the team;
 this local visual-review phase leaves that remote delivery unchanged.
 No student-authored changes to shared contracts, backend, database, lockfile or CI.
@@ -164,16 +165,30 @@ are preserved. Mock storage-write failure makes current session memory authorita
 Its synchronous final approval boundary validates expiry/action/day/status/version
 and conflict after simulated waits. These are Mock properties, not server approval.
 
-PR #17 now supplies a shared Realtime helper and server approval/executor primitives.
+Main now supplies a shared Realtime helper, server approval/executor primitives,
+and `POST /api/agent/consult` with a 10/minute browser limit.
 Live Realtime is not wired in this student runtime: its status explicitly says unavailable.
-The public URL/anonymous key and Hosted validation are still missing; do not infer
+The public URL/anonymous key and Hosted Realtime validation are still missing; do not infer
 that an available source helper proves a working subscription. M2 conversational
-HTTP transport is also still pending, so no live approval request is sent.
+HTTP consultation is now called from Live student mode after browser-session
+bootstrap. The student client sends only station ID, message and locale; it
+validates the response and translates the known deterministic advice and warnings.
+An unavailable model is labelled honestly and never replaced with a synthetic
+conversation. A returned proposal stays read-only until the student presses
+Confirm. The client then rechecks the queue, obtains a 120-second server
+approval and posts to the Agent issue route with a stable idempotency key.
+Approval handles remain in memory only. The browser journal stores only a
+non-secret request marker; after a reload it reads Cookie recovery and never
+replays an approval credential. If no active ticket can be verified, new writes
+remain blocked pending M1-supported outcome lookup or manual verification.
 Visible ticket pages poll authoritative HTTP every 10 seconds; online/visibility
 return and operating boundaries refresh. No synthetic event is presented as Live.
-Live Personal Agent consultation and issuance remain disabled until M1/M2 provide
-an approved integration. Ordinary ticketing remains independent. Mock Agent keeps
-its existing confirmation with no extra ordinary confirmation dialog.
+Ordinary ticketing remains independent. Mock Agent keeps its existing
+confirmation with no extra ordinary confirmation dialog. Controlled browser
+fixtures verify consultation, cookie bootstrap, bilingual output, explicit
+confirmation, approval expiry, Agent issuance and Retry-After behavior. Hosted
+consultation returned completed AI status in both languages on 2026-12-12;
+the closed station yielded no proposal. This is not a Hosted DB write test.
 
 ## Environment and integration limits
 

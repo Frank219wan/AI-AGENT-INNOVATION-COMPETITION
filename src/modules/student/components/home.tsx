@@ -7,6 +7,8 @@ import { useLocale } from "../i18n/provider";
 import { Icon } from "./icon";
 import { EstimateNote, Freshness, LoadingState } from "./common";
 import { IssueConfirmation } from "./issue-confirmation";
+import { FloatingAssistant } from "./floating-assistant";
+import { ParcelSketch } from "./parcel-sketch";
 import { StudentError } from "../types";
 import styles from "../student.module.css";
 export function StudentHome() {
@@ -68,11 +70,14 @@ export function StudentHome() {
         <h1>{t("home.title")}</h1>
         <p>{t("home.subtitle")}</p>
       </div>
-      <div className={styles.homeGrid}>
+      <div className={styles.homeCards}>
         <section
-          className={styles.stationPanel}
+          className={`${styles.homeCard} ${styles.stationCard}`}
           aria-labelledby="station-title"
         >
+          <div className={styles.cardSketch}>
+            <ParcelSketch variant="station" />
+          </div>
           <div className={styles.stationHeading}>
             <div>
               <p className={styles.label}>{t("station")}</p>
@@ -95,12 +100,29 @@ export function StudentHome() {
             <Icon name="clock" size={16} />
             {t("hours", { hours: hours(snapshot.hours) })}
           </p>
+        </section>
+        <section
+          className={`${styles.homeCard} ${styles.waitCard}`}
+          aria-label={t("queue.wait")}
+        >
+          <div className={styles.cardSketch}>
+            <ParcelSketch variant="wait" />
+          </div>
           <div className={styles.waitHero}>
             <span>{t("queue.wait")}</span>
             <strong>
               {closed ? "—" : `~${estimate.minutes}`}
               <small>{!closed && t("duration.unit")}</small>
             </strong>
+          </div>
+          <EstimateNote />
+        </section>
+        <section
+          className={`${styles.homeCard} ${styles.metricsCard}`}
+          aria-label={t("queue.waiting")}
+        >
+          <div className={styles.cardSketch}>
+            <ParcelSketch variant="queue" />
           </div>
           <dl className={styles.queueMetrics}>
             <div>
@@ -112,6 +134,14 @@ export function StudentHome() {
               <dd>{queue.currentlyCalled ?? "—"}</dd>
             </div>
           </dl>
+        </section>
+        <section
+          className={`${styles.homeCard} ${styles.actionCard}`}
+          aria-label={t("home.issue")}
+        >
+          <div className={styles.cardSketch}>
+            <ParcelSketch variant="pickup" />
+          </div>
           {activeTicket ? (
             <Link
               href={href("/student/ticket")}
@@ -151,30 +181,37 @@ export function StudentHome() {
                   ? t(demo ? "home.saved.demo" : "home.saved.live")
                   : t("home.saved.memory")}
           </p>
-          <EstimateNote />
           <p className={styles.closingNote}>
             <Icon name="clock" size={16} />
             {t("closing", { closes: clock(snapshot.hours.closes) })}
           </p>
         </section>
-        <aside className={styles.homeAside}>
-          <Link
-            href={href("/student/assistant")}
-            className={styles.assistantEntry}
-          >
-            <Icon name="spark" size={24} />
-            <span>
-              <strong>{t("assistant.entry")}</strong>
-              <span>{t("assistant.entry.detail")}</span>
-            </span>
-            <Icon name="chevron" size={20} />
-          </Link>
-          <p className={styles.smallNote}>
-            {t(demo ? "assistant.demoNote" : "assistant.liveNote")}
-          </p>
-        </aside>
       </div>
+      <section className={styles.journey} aria-labelledby="journey-title">
+        <div className={styles.journeyHeading}>
+          <h2 id="journey-title">{t("journey.title")}</h2>
+        </div>
+        <div className={styles.journeyGrid}>
+          {(
+            [
+              ["journey.join", "journey.join.detail", "ticket"],
+              ["journey.move", "journey.move.detail", "clock"],
+              ["journey.collect", "journey.collect.detail", "box"],
+            ] as const
+          ).map(([title, detail, icon], index) => (
+            <article className={styles.journeyCard} key={title}>
+              <span className={styles.journeyIcon}>
+                <Icon name={icon} size={23} />
+              </span>
+              <span className={styles.journeyNumber}>0{index + 1}</span>
+              <h3>{t(title)}</h3>
+              <p>{t(detail)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       <Freshness />
+      <FloatingAssistant href={href("/student/assistant")} />
       <IssueConfirmation
         dialogRef={confirmation}
         snapshot={snapshot}

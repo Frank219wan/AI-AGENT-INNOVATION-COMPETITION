@@ -418,8 +418,11 @@ for (const width of [375, 390, 430, 768, 1440]) {
       await expect(navigation).toBeVisible();
       await expect(
         navigation.getByRole("link", { name: "AI Assistant", exact: false }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       if (route === "/student") {
+        await expect(
+          page.getByRole("link", { name: "AI Pickup Assistant" }),
+        ).toBeVisible();
         await expect(
           page.getByRole("button", { name: "Get a Ticket", exact: true }),
         ).toBeInViewport();
@@ -448,6 +451,30 @@ for (const width of [375, 390, 430, 768, 1440]) {
     });
   }
 }
+
+test("home assistant ball drags within the viewport and still opens by click or keyboard", async ({
+  page,
+}) => {
+  await demoGoto(page, "/student");
+  await loaded(page);
+  const ball = page.getByRole("link", { name: "AI Pickup Assistant" });
+  const before = await ball.boundingBox();
+  expect(before).not.toBeNull();
+  await page.mouse.move(before!.x + 36, before!.y + 36);
+  await page.mouse.down();
+  await page.mouse.move(48, 260, { steps: 8 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/student\?runtime=mock$/);
+  const after = await ball.boundingBox();
+  expect(after).not.toBeNull();
+  expect(after!.x).toBeLessThan(before!.x - 30);
+  expect(after!.x).toBeGreaterThanOrEqual(0);
+  expect(after!.y).toBeGreaterThanOrEqual(0);
+  expect(after!.x + after!.width).toBeLessThanOrEqual(390);
+  await ball.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/student\/assistant\?runtime=mock$/);
+});
 
 test("readable storage with failed writes retains issue and cancellation in the session", async ({
   page,

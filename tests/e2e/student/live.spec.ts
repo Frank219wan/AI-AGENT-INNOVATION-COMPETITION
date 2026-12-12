@@ -253,19 +253,374 @@ test("Live failure shows unavailable with no synthetic state, controls, bootstra
   expect(errors).toEqual([]);
 });
 
-test("Live Personal Agent stays unavailable without a synthetic conversation or approval write", async ({
+test("Live Agent consultation uses the cookie-bound endpoint in both languages without issuing", async ({
+  page,
+}, info) => {
+  const { state } = await httpFixture(page);
+  const consults: { body: Record<string, unknown>; cookie?: string }[] = [];
+  await page.route("**/api/agent/consult", async (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    consults.push({ body, cookie: route.request().headers().cookie });
+    const wantsTicket = /ticket|取号/i.test(String(body.message));
+    const now = new Date().toISOString();
+    await route.fulfill({
+      json: {
+        data: {
+          reply: wantsTicket
+            ? "A ticket can be requested now after you review and explicitly confirm the exact action. This does not reserve a pickup time."
+            : "No ticket request is prepared. Check the warnings and refresh the queue or choose another valid operating day.",
+          warnings: [
+            "Wait uses an assumed service duration, so timing is uncertain.",
+          ],
+          estimatedCallAt: null,
+          estimate: {
+            minutes: 11,
+            basis: "fallback",
+            sampleSize: 0,
+            remainingCalledMinutes: 1,
+            dataProvenance: "synthetic test response",
+            uncertainty: "Assumed duration",
+            caveat: "Not a promise",
+            asOf: now,
+          },
+          suggestedWindow: null,
+          proposal: wantsTicket
+            ? {
+                action: "issue_ticket",
+                stationId: state.queue.stationId,
+                stationName: state.queue.stationName,
+                queueVersion: state.queue.version,
+                operatingDate: state.queue.operatingDate,
+                createdAt: now,
+                expiresAt: new Date(Date.now() + 120_000).toISOString(),
+                requiresHumanConfirmation: true,
+              }
+            : null,
+          hasActiveTicket: false,
+          aiStatus: "not_configured",
+          queueAsOf: now,
+        },
+      },
+    });
+  });
+  await page.goto("/student/assistant");
+  await expect(page.getByRole("log")).toContainText("Hi! Ask about");
+  await page
+    .getByRole("button", { name: "How long is the queue?", exact: true })
+    .click();
+  await expect(page.getByRole("log")).toContainText(
+    "No ticket request is prepared",
+  );
+  await expect(page.getByRole("log")).toContainText(
+    "AI model is not configured",
+  );
+  await page.screenshot({
+    path: info.outputPath("live-agent-en-controlled.png"),
+  });
+  await page.getByRole("button", { name: "简体中文" }).click();
+  await expect(
+    page.getByRole("button", { name: "我可以现在取号吗？", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "我可以现在取号吗？", exact: true })
+    .click();
+  await expect(page.getByRole("log")).toContainText("你核对并明确确认");
+  await expect(page.getByRole("log")).toContainText("大模型");
+  await page.screenshot({
+    path: info.outputPath("live-agent-zh-controlled.png"),
+  });
+  await expect(
+    page.getByRole("button", { name: "确认取号提案", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(
+    page.getByRole("button", { name: "Confirm ticket", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "简体中文" }).click();
+  await expect(
+    page.getByRole("button", { name: "确认取号提案", exact: true }),
+  ).toBeVisible();
+  expect(state.writes.map((request) => request.path)).toEqual([
+    "/api/browser-session",
+  ]);
+  await page.getByRole("button", { name: "拒绝", exact: true }).click();
+  await expect(page.getByRole("log")).toContainText("已拒绝提案");
+  expect(consults).toHaveLength(2);
+  expect(consults.map((request) => request.body.locale)).toEqual(["en", "zh"]);
+  expect(consults.map((request) => request.body.stationId)).toEqual([
+    state.queue.stationId,
+    state.queue.stationId,
+  ]);
+  expect(
+    consults.every((request) => request.cookie?.includes("pf_browser=")),
+  ).toBe(true);
+  expect(state.writes.map((request) => request.path)).toEqual([
+    "/api/browser-session",
+  ]);
+});
+
+test("Live Agent requires a human click, obtains server approval, issues once and recovers My Ticket", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-09T06:10:00.000Z") });
+  const { state } = await httpFixture(page);
+  const requests: { path: string; body: unknown; key?: string }[] = [];
+  await page.route("**/api/agent/*", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    requests.push({
+      path,
+      body: route.request().postDataJSON(),
+      key: route.request().headers()["idempotency-key"],
+    });
+    if (path === "/api/agent/consult") {
+      const now = new Date("2026-12-09T06:10:00.000Z").toISOString();
+      return route.fulfill({
+        json: {
+          data: {
+            reply: "Review this action before joining the queue.",
+            warnings: [],
+            estimatedCallAt: null,
+            estimate: {
+              minutes: 10,
+              basis: "fallback",
+              sampleSize: 0,
+              remainingCalledMinutes: 0,
+              dataProvenance: "synthetic",
+              uncertainty: "estimate",
+              caveat: "Not a promise",
+              asOf: now,
+            },
+            suggestedWindow: null,
+            hasActiveTicket: false,
+            aiStatus: "not_configured",
+            queueAsOf: now,
+            proposal: {
+              action: "issue_ticket",
+              stationId: state.queue.stationId,
+              stationName: state.queue.stationName,
+              queueVersion: state.queue.version,
+              operatingDate: state.queue.operatingDate,
+              createdAt: now,
+              expiresAt: "2026-12-09T06:12:00.000Z",
+              requiresHumanConfirmation: true,
+            },
+          },
+        },
+      });
+    }
+    if (path === "/api/agent/issue-approval")
+      return route.fulfill({
+        status: 201,
+        json: {
+          data: {
+            approvalId: "11111111-1111-4111-8111-111111111111",
+            action: "issue_ticket",
+            expiresAt: "2026-12-09T06:12:00.000Z",
+          },
+        },
+      });
+    if (path === "/api/agent/issue-ticket") {
+      state.active = state.ticket;
+      state.historical = state.ticket;
+      return route.fulfill({
+        status: 201,
+        json: { data: { ticket: state.ticket, token: privateToken } },
+      });
+    }
+    throw new Error(`Unexpected Agent route: ${path}`);
+  });
+  await page.goto("/student/assistant");
+  await page
+    .getByRole("button", { name: "Can I get a ticket now?", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Confirm ticket", exact: true }),
+  ).toBeVisible();
+  expect(requests.map((r) => r.path)).toEqual(["/api/agent/consult"]);
+  await page
+    .getByRole("button", { name: "Confirm ticket", exact: true })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(page.getByRole("log")).toContainText("Ticket A023 is confirmed");
+  expect(requests.map((r) => r.path)).toEqual([
+    "/api/agent/consult",
+    "/api/agent/issue-approval",
+    "/api/agent/issue-ticket",
+  ]);
+  expect(requests[1].body).toEqual({ stationId: state.queue.stationId });
+  expect(requests[2].body).toEqual({
+    stationId: state.queue.stationId,
+    approvalId: "11111111-1111-4111-8111-111111111111",
+  });
+  expect(requests[2].key).toMatch(/^student-agent-.{36}$/);
+  expect(state.writes.filter((r) => r.path === "/api/tickets")).toHaveLength(0);
+  await page.goto("/student/ticket");
+  await expect(page.getByTestId("ticket-number")).toHaveText("A023");
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "Your ticket" }),
+  ).toHaveAttribute("data-ticket-id", state.ticket.id);
+});
+
+test("Live Agent approval expiring during the response cannot issue a ticket", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-09T06:10:00.000Z") });
+  const { state } = await httpFixture(page);
+  let releaseApproval!: () => void;
+  const approvalGate = new Promise<void>((resolve) => {
+    releaseApproval = resolve;
+  });
+  let approvalRequested!: () => void;
+  const approvalSeen = new Promise<void>((resolve) => {
+    approvalRequested = resolve;
+  });
+  const writes: string[] = [];
+  await page.route("**/api/agent/*", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/agent/consult")
+      return route.fulfill({
+        json: {
+          data: {
+            reply: "Please review the proposal.",
+            warnings: [],
+            estimatedCallAt: null,
+            estimate: {
+              minutes: 10,
+              basis: "fallback",
+              sampleSize: 0,
+              remainingCalledMinutes: 0,
+              dataProvenance: "synthetic",
+              uncertainty: "estimate",
+              caveat: "Not a promise",
+              asOf: "2026-12-09T06:10:00.000Z",
+            },
+            suggestedWindow: null,
+            hasActiveTicket: false,
+            aiStatus: "not_configured",
+            queueAsOf: "2026-12-09T06:10:00.000Z",
+            proposal: {
+              action: "issue_ticket",
+              stationId: state.queue.stationId,
+              stationName: state.queue.stationName,
+              queueVersion: state.queue.version,
+              operatingDate: state.queue.operatingDate,
+              createdAt: "2026-12-09T06:10:00.000Z",
+              expiresAt: "2026-12-09T06:14:00.000Z",
+              requiresHumanConfirmation: true,
+            },
+          },
+        },
+      });
+    if (path === "/api/agent/issue-approval") {
+      writes.push(path);
+      approvalRequested();
+      await approvalGate;
+      return route.fulfill({
+        status: 201,
+        json: {
+          data: {
+            approvalId: "11111111-1111-4111-8111-111111111111",
+            action: "issue_ticket",
+            expiresAt: "2026-12-09T06:12:00.000Z",
+          },
+        },
+      });
+    }
+    writes.push(path);
+    throw new Error("Expired approval reached Agent issuance");
+  });
+  await page.goto("/student/assistant");
+  await page
+    .getByRole("button", { name: "Can I get a ticket now?", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Confirm ticket", exact: true })
+    .click();
+  await approvalSeen;
+  await page.clock.setFixedTime(new Date("2026-12-09T06:12:01.000Z"));
+  releaseApproval();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "approval expired",
+  );
+  expect(writes).toEqual(["/api/agent/issue-approval"]);
+  expect(state.active).toBeNull();
+});
+
+test("Live Agent rate limit blocks immediate replay and keeps ordinary ticketing available", async ({
   page,
 }) => {
   const { state } = await httpFixture(page);
+  let consultCount = 0;
+  await page.route("**/api/agent/consult", async (route) => {
+    consultCount++;
+    await route.fulfill({
+      status: 429,
+      headers: { "Retry-After": "12" },
+      json: {
+        error: {
+          code: "RATE_LIMITED",
+          message: "Too many Agent requests",
+          requestId: "synthetic-consult-limit",
+        },
+      },
+    });
+  });
   await page.goto("/student/assistant");
-  await expect(page.getByRole("log")).toContainText("not connected");
+  await page
+    .getByRole("button", { name: "How long is the queue?", exact: true })
+    .click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Retry after 12 seconds",
+  );
+  await page.getByRole("button", { name: "Retry message" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Too many Agent requests",
+  );
+  expect(consultCount).toBe(1);
+  expect(state.writes.map((request) => request.path)).toEqual([
+    "/api/browser-session",
+  ]);
+  await page.getByRole("link", { name: "Use ordinary ticketing" }).click();
   await expect(
-    page.getByRole("button", { name: "Can I get a ticket now?", exact: true }),
-  ).toBeDisabled();
+    page.getByRole("button", { name: "Get a Ticket", exact: true }),
+  ).toBeEnabled();
+});
+
+test("Live Agent service failure never substitutes a synthetic conversation", async ({
+  page,
+}) => {
+  const { state } = await httpFixture(page);
+  await page.route("**/api/agent/consult", async (route) => {
+    await route.fulfill({
+      status: 503,
+      json: {
+        error: {
+          code: "UPSTREAM_UNAVAILABLE",
+          message: "Agent is unavailable; ordinary ticketing still works",
+          requestId: "synthetic-consult-failure",
+        },
+      },
+    });
+  });
+  await page.goto("/student/assistant");
+  await page
+    .getByRole("button", { name: "How long is the queue?", exact: true })
+    .click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Ordinary ticketing still works",
+  );
+  await expect(page.getByRole("log")).not.toContainText(
+    "There are 5 people waiting",
+  );
   await expect(
-    page.getByRole("button", { name: "Confirm ticket", exact: true }),
+    page.getByText("Synthetic demo controls", { exact: false }),
   ).toHaveCount(0);
-  expect(state.writes).toEqual([]);
+  expect(state.writes.map((request) => request.path)).toEqual([
+    "/api/browser-session",
+  ]);
 });
 
 for (const width of [375, 390, 430, 768, 1440]) {

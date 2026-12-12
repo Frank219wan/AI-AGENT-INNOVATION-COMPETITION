@@ -11,7 +11,6 @@ import { isMessageKey } from "../i18n/core";
 const links: { href: string; key: MessageKey; icon: IconName }[] = [
   { href: "/student", key: "nav.home", icon: "home" },
   { href: "/student/ticket", key: "nav.ticket", icon: "ticket" },
-  { href: "/student/assistant", key: "nav.assistant", icon: "spark" },
 ];
 export function StudentShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();

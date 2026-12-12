@@ -92,8 +92,17 @@ export const en = {
   "home.saved.demo": "No sign-up. Your synthetic ticket stays in this browser.",
   "home.saved.live": "Recovery uses this site’s secure browser cookie.",
   "home.saved.memory": "Ticket is kept for this session only.",
+  "journey.title": "A calmer way to collect.",
+  "journey.join": "Join from anywhere",
+  "journey.join.detail": "Get one ticket during opening hours.",
+  "journey.move": "Keep your day moving",
+  "journey.move.detail":
+    "Check your place. Your ticket flags when you’re close.",
+  "journey.collect": "Head over when called",
+  "journey.collect.detail": "Staff will verify your parcel at the counter.",
   closing: "Waiting and called tickets expire at {closes}. No overnight queue.",
   "assistant.entry": "AI Pickup Assistant",
+  "assistant.ball": "AI helper",
   "assistant.entry.detail": "Questions about the queue or your class schedule?",
   "assistant.open": "Ask the assistant",
   "estimate.title": "How is this estimated?",
@@ -179,6 +188,7 @@ export const en = {
   "assistant.subtitle": "Plan your pickup around your day.",
   "assistant.synthetic": "Synthetic assistant",
   "assistant.unavailable": "Personal Agent · not connected",
+  "assistant.liveBadge": "Live queue guidance",
   "assistant.available": "Here to help you plan",
   "assistant.offline": "Live connection unavailable",
   "assistant.log": "Conversation",
@@ -187,6 +197,20 @@ export const en = {
     "Hi! Ask about waiting times, your class schedule, or joining the queue.",
   "assistant.liveIntro":
     "Live Personal Agent integration is not connected. Use ordinary ticketing from Home; no chat request can issue a ticket here.",
+  "assistant.modelNotConfigured":
+    "AI model is not configured; this guidance follows queue rules.",
+  "assistant.modelUnavailable":
+    "AI model is temporarily unavailable; this guidance follows queue rules.",
+  "assistant.estimate": "Estimated wait: {minutes} min (uncertain).",
+  "assistant.estimateBasis":
+    "Estimate basis: {basis}; {samples} measured samples. {uncertainty} {caveat}",
+  "assistant.basis.recent_service": "recent service times",
+  "assistant.basis.fallback": "assumed service time",
+  "assistant.basis.insufficient_data": "insufficient measured data",
+  "assistant.callAt": "Estimated call: {time}.",
+  "assistant.window": "Suggested collection window: {from}–{until}.",
+  "assistant.activeTicket": "You already have an active ticket.",
+  "assistant.asOf": "Queue snapshot: {time}.",
   "assistant.prompt.queue": "How long is the queue?",
   "assistant.prompt.class": "I have class until 3:30 PM.",
   "assistant.prompt.ticket": "Can I get a ticket now?",
@@ -205,14 +229,21 @@ export const en = {
   "assistant.demoNote":
     "Synthetic queue and assumed service duration. No real LLM or live campus service is connected.",
   "assistant.liveNote":
-    "Queue data uses HTTP. Live Personal Agent integration is not enabled.",
+    "Advice uses the live queue. An Agent ticket needs your explicit confirmation and server approval.",
   "proposal.label": "Your confirmation needed",
   "proposal.title": "Join today’s queue",
   "proposal.action": "Action",
+  "proposal.queueVersion": "Queue version",
+  "proposal.created": "Proposed at",
   "proposal.issue": "Issue one synthetic ticket",
+  "proposal.issue.live": "Prepare a ticket request",
   "proposal.until": "Valid until",
   "proposal.note":
     "No ticket has been issued by this proposal. Confirm only if you want to join today’s queue at this station.",
+  "proposal.note.live":
+    "No ticket has been issued. Confirm to request server approval for this exact station and today's queue.",
+  "proposal.result.live":
+    "Ticket {number} is confirmed — {status}. Open My Ticket for your queue position and updates.",
   "proposal.confirm": "Confirm ticket",
   "proposal.decline": "Decline",
   "proposal.expired": "Proposal expired. Ask for a new proposal to continue.",
@@ -241,6 +272,8 @@ export const en = {
     "You already have an active ticket. Open My Ticket; no new ticket was issued.",
   "feedback.expired":
     "This approval expired. Review a fresh proposal before confirming.",
+  "feedback.used":
+    "This approval was already used. Check My Ticket before asking again.",
   "feedback.proposal":
     "This proposal is no longer available or its action changed. Ask for a new proposal.",
   "feedback.rate": "Too many requests. Wait before retrying the same request.",
@@ -259,6 +292,8 @@ export const en = {
     "A confirmed ticket request still needs a verified outcome. Retry that same request, not a new ticket.",
   "feedback.pending.cancel":
     "A cancellation still needs a verified outcome. Retry that same cancellation before any new write.",
+  "feedback.pending.agent":
+    "An Agent ticket request has an unknown outcome. Recover your ticket before making another request.",
   "feedback.journal":
     "Request recovery storage is unavailable or cannot be verified. New writes are blocked. Keep this page open and use browser or private-link recovery.",
   "feedback.private":

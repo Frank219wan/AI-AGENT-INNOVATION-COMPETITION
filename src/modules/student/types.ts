@@ -51,7 +51,9 @@ export interface TicketProposal {
   readonly stationName: string;
   readonly queueVersion: number;
   readonly operatingDate: string;
+  readonly createdAt: string;
   readonly expiresAt: string;
+  readonly requiresHumanConfirmation: true;
   readonly action: "issue_ticket";
 }
 export interface AgentReply {
@@ -78,6 +80,7 @@ export interface StudentRuntime {
   start(): () => void;
   demo?: StudentDemoPort;
   agentAvailable?: boolean;
+  agentIssueAvailable?: boolean;
 }
 export interface SyntheticStorage {
   getItem(key: string): string | null;

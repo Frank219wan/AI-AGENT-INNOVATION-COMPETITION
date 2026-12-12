@@ -88,8 +88,16 @@ export const zhCN = {
   "home.saved.demo": "无需注册，合成票据保留在此浏览器。",
   "home.saved.live": "通过本站的安全浏览器 Cookie 恢复票据。",
   "home.saved.memory": "票据仅在当前会话保留。",
+  "journey.title": "从容取件，只需三步。",
+  "journey.join": "随时随地加入队列",
+  "journey.join.detail": "营业时段内领取一张排队票据。",
+  "journey.move": "照常安排你的时间",
+  "journey.move.detail": "查看排队位置，临近叫号时票据页会提示。",
+  "journey.collect": "叫号后前往驿站",
+  "journey.collect.detail": "工作人员会在柜台核验并交付快递。",
   closing: "每日 {closes}，排队中及已叫号但未完成的票据失效，不跨日排队。",
   "assistant.entry": "AI 取件助手",
+  "assistant.ball": "AI助手",
   "assistant.entry.detail": "想结合课表安排取件？问问助手。",
   "assistant.open": "询问助手",
   "estimate.title": "等待时间如何估算？",
@@ -166,6 +174,7 @@ export const zhCN = {
   "assistant.subtitle": "结合你的日程，安排取件。",
   "assistant.synthetic": "合成演示助手",
   "assistant.unavailable": "真实助手尚未接通",
+  "assistant.liveBadge": "实时队列建议",
   "assistant.available": "可以帮你规划取件",
   "assistant.offline": "真实连接暂不可用",
   "assistant.log": "对话记录",
@@ -173,6 +182,18 @@ export const zhCN = {
   "assistant.welcome": "你好！可以问我排队多久、下课后何时取件，或如何取号。",
   "assistant.liveIntro":
     "真实智能助手尚未接通，请通过首页正常取号。此处的聊天不会生成票据。",
+  "assistant.modelNotConfigured": "尚未配置大模型；当前建议依据队列规则生成。",
+  "assistant.modelUnavailable": "大模型暂时不可用；当前建议依据队列规则生成。",
+  "assistant.estimate": "预计等待：{minutes} 分钟（存在不确定性）。",
+  "assistant.estimateBasis":
+    "估算依据：{basis}；实测样本 {samples} 个。{uncertainty} {caveat}",
+  "assistant.basis.recent_service": "近期办理时长",
+  "assistant.basis.fallback": "假设办理时长",
+  "assistant.basis.insufficient_data": "实测数据不足",
+  "assistant.callAt": "预计叫号时间：{time}。",
+  "assistant.window": "建议取件时间段：{from}–{until}。",
+  "assistant.activeTicket": "你已有一张有效票据。",
+  "assistant.asOf": "队列快照时间：{time}。",
   "assistant.prompt.queue": "现在要排多久？",
   "assistant.prompt.class": "我上课到15:30。",
   "assistant.prompt.ticket": "我可以现在取号吗？",
@@ -189,14 +210,22 @@ export const zhCN = {
   "assistant.context": "当前队列",
   "assistant.demoNote":
     "使用合成队列及假设的服务时长，未连接真实大模型或校园服务。",
-  "assistant.liveNote": "队列数据来自 HTTP 接口，真实智能助手尚未接通。",
+  "assistant.liveNote":
+    "建议基于实时队列。Agent 取号需你明确确认，并由服务端审批。",
   "proposal.label": "需要你确认",
   "proposal.title": "加入今天的队列",
   "proposal.action": "操作",
+  "proposal.queueVersion": "队列版本",
+  "proposal.created": "提案时间",
   "proposal.issue": "生成一张合成票据",
+  "proposal.issue.live": "准备取号请求",
   "proposal.until": "确认有效期至",
   "proposal.note":
     "此提案尚未生成票据。仅当你确实要加入该驿站今天的队列时才确认。",
+  "proposal.note.live":
+    "尚未生成票据。确认后将为当前驿站和今日队列申请服务端审批。",
+  "proposal.result.live":
+    "票据 {number} 已确认，状态：{status}。请到“我的票据”查看进度。",
   "proposal.confirm": "确认取号提案",
   "proposal.decline": "拒绝",
   "proposal.expired": "提案已过期，请重新获取提案。",
@@ -215,6 +244,7 @@ export const zhCN = {
   "feedback.paused": "当前暂停取号，请查看最新驿站状态。",
   "feedback.active": "你已有有效票据，请查看“我的票据”，没有重复取号。",
   "feedback.expired": "确认提案已过期，请核对新提案后再确认。",
+  "feedback.used": "此次审批已被使用，请先查看“我的票据”，再重新咨询。",
   "feedback.proposal": "提案已失效或操作已变化，请重新获取提案。",
   "feedback.rate": "请求过于频繁，请稍后重试原请求。",
   "feedback.retryAfter": " 请在 {count} 秒后重试。",
@@ -227,6 +257,8 @@ export const zhCN = {
     "已确认的取号请求结果仍待核实，请重试同一请求，不要重新取号。",
   "feedback.pending.cancel":
     "取消请求的结果仍待核实，请先重试同一取消请求，再进行其他操作。",
+  "feedback.pending.agent":
+    "智能体取号结果未知。请先找回票据，暂勿发起新请求。",
   "feedback.journal":
     "请求恢复存储不可用或无法核实，已阻止新的写入。请保留页面，通过浏览器或私有链接恢复。",
   "feedback.private":
