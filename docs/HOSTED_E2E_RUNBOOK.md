@@ -5,6 +5,15 @@
 
 脚本：`scripts/hosted-e2e.mjs`。它只走公开 HTTP API（和学生、员工一样），不读 service-role key，不创建 Auth 用户，证据文件里不写 token、cookie、密码或 JWT。
 
+线上网址（Vercel 生产）：**https://parcelflow-ai.vercel.app**（旧网址 https://ai-agent-innovation-competition.vercel.app 仍可访问，但比赛材料和测试统一用新网址）。
+直接测线上站点时，把网址作为第一个参数传给脚本，例如：
+
+```bash
+pnpm e2e:hosted -- https://parcelflow-ai.vercel.app --preflight
+```
+
+不传网址时默认测本机 `http://localhost:3000`（`pnpm build && pnpm start`）。
+
 ## 0. 原则
 
 - 不在聊天、截图、提交里出现任何密钥或密码。员工密码只在终端用 `read -s` 输入。

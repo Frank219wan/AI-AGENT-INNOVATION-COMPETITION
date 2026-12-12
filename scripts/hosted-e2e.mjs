@@ -3,6 +3,8 @@
 //
 // Usage (from the repo root, app already running against hosted Supabase):
 //   node --env-file=.env.local scripts/hosted-e2e.mjs [base-url] [flags]
+// base-url defaults to http://localhost:3000; production is
+// https://parcelflow-ai.vercel.app (pass it to test the deployed site).
 // Flags:
 //   --preflight        read-only checks + staff sign-in only (any time of day)
 //   --with-skip        also wait out the no-show timer (station setting, default 180 s) and skip a ticket
