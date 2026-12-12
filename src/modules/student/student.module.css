@@ -568,6 +568,36 @@
   padding: 10px 0 0;
   line-height: 1.6;
 }
+.announcement {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid #f0d9a8;
+  background: #fff8e8;
+  color: #6b4a12;
+}
+.announcement > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.announcement p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #4a3510;
+}
+.announcement strong {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #88611b;
+}
+.announcement span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .estimateNote {
   display: flex;
   align-items: flex-start;

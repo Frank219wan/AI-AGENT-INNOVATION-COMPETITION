@@ -8,7 +8,12 @@ import { useStudent, useStudentAction } from "../hooks/use-student";
 import type { StudentTicketStatus } from "../types";
 import { formatClock, hoursLabel } from "../utilities/time";
 import { Icon } from "./icon";
-import { EstimateNote, Freshness, LoadingState } from "./common";
+import {
+  EstimateNote,
+  Freshness,
+  LoadingState,
+  StationAnnouncement,
+} from "./common";
 import styles from "../student.module.css";
 
 const descriptions: Record<
@@ -185,6 +190,7 @@ export function StudentTicketPage() {
               <h2>{t("Your queue, at a glance")}</h2>
               <Icon name="wifi" />
             </div>
+            <StationAnnouncement />
             <div className={styles.ticketMetrics}>
               <div>
                 <span>{t("Now serving")}</span>

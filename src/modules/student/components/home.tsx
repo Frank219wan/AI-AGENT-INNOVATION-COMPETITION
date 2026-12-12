@@ -6,7 +6,12 @@ import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import { Icon } from "./icon";
-import { EstimateNote, Freshness, LoadingState } from "./common";
+import {
+  EstimateNote,
+  Freshness,
+  LoadingState,
+  StationAnnouncement,
+} from "./common";
 import { IssueConfirmation } from "./issue-confirmation";
 import { StudentError } from "../types";
 import { formatClock, hoursLabel } from "../utilities/time";
@@ -128,6 +133,7 @@ export function StudentHome() {
             {t("Daily, {hours}", { hours: hoursLabel(snapshot.hours) })}{" "}
             <span>{t("· Kuala Lumpur time")}</span>
           </p>
+          <StationAnnouncement />
           <div className={styles.queueStage}>
             <div>
               <span className={styles.sectionLabel}>{t("NOW SERVING")}</span>

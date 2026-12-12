@@ -494,6 +494,7 @@ const ui: Record<string, string> = {
   "Live queue": "实时队列",
   "View operations": "查看运营分析",
   "Announcement draft": "公告草稿",
+  "Station announcement": "站点公告",
   "Review the exact text before publishing it to the station.":
     "发布到站点前，请核对公告原文。",
   "Announcement text": "公告内容",
