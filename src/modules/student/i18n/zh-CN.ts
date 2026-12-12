@@ -57,6 +57,7 @@ export const zhCN = {
   "connection.demo": "演示更新已连接",
   "connection.demo.offline": "演示更新已断开",
   "connection.http": "HTTP 更新 · 实时连接暂不可用",
+  "connection.realtime": "实时更新已连接",
   "connection.offline":
     "连接已断开，数据可能延迟。我的票据页面可见时，每 10 秒刷新一次。",
   "connection.live":
