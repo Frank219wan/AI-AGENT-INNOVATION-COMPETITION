@@ -153,6 +153,9 @@ echo "PASS Agent write approvals: actor/text binding, 120 s expiry, single use, 
 docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
   < tests/integration/sql/hours_assertions.sql >/dev/null
 echo "PASS configurable hours: manager-only, validation, no change under active tickets, expiry at configured close"
+docker exec -i "$test_container" psql -v ON_ERROR_STOP=1 -U postgres \
+  < tests/integration/sql/announcement_day_assertions.sql >/dev/null
+echo "PASS student announcement: same KL day only, withdrawn hidden"
 
 docker exec "$test_container" psql -v ON_ERROR_STOP=1 -U postgres -Atc   'grant select on public.tickets to anon; set role anon; select count(*) from public.tickets' |
   tail -1 | grep -qx '0'
