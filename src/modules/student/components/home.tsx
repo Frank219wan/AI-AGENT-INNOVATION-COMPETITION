@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { useStudent, useStudentAction } from "../hooks/use-student";
 import { useLocale } from "../i18n/provider";
 import { Icon } from "./icon";
-import { EstimateNote, Freshness, LoadingState } from "./common";
+import {
+  EstimateNote,
+  Freshness,
+  LoadingState,
+  StationAnnouncement,
+} from "./common";
 import { IssueConfirmation } from "./issue-confirmation";
 import { FloatingAssistant } from "./floating-assistant";
 import { ParcelSketch } from "./parcel-sketch";
@@ -100,6 +105,7 @@ export function StudentHome() {
             <Icon name="clock" size={16} />
             {t("hours", { hours: hours(snapshot.hours) })}
           </p>
+          <StationAnnouncement />
         </section>
         <section
           className={`${styles.homeCard} ${styles.waitCard}`}

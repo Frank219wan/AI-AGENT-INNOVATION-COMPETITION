@@ -71,6 +71,7 @@ export const en = {
   "home.title": "Parcel pickup",
   "home.subtitle": "Check the queue. Collect when you’re called.",
   station: "Collection point",
+  "announcement.station": "Station announcement",
   "status.open": "Open for pickup",
   "status.closed": "Closed for today",
   "status.paused": "Issuance paused",

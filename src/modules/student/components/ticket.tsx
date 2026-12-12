@@ -5,7 +5,12 @@ import { useStudent, useStudentAction } from "../hooks/use-student";
 import { LocaleSwitcher, useLocale } from "../i18n/provider";
 import type { MessageKey } from "../i18n/types";
 import { Icon } from "./icon";
-import { EstimateNote, Freshness, LoadingState } from "./common";
+import {
+  EstimateNote,
+  Freshness,
+  LoadingState,
+  StationAnnouncement,
+} from "./common";
 import styles from "../student.module.css";
 export function StudentTicketPage() {
   const { snapshot, api, href, demo } = useStudent();
@@ -136,6 +141,7 @@ export function StudentTicketPage() {
         </section>
         <section className={styles.ticketSide}>
           <h2>{t("ticket.overview")}</h2>
+          <StationAnnouncement />
           <dl className={styles.queueMetrics}>
             <div>
               <dt>{t("queue.waiting")}</dt>

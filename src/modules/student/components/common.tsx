@@ -61,3 +61,24 @@ export function EstimateNote() {
     </details>
   );
 }
+// Latest station announcement, published by staff only after they confirmed
+// the exact text. Staff wording is shown verbatim, never translated or edited.
+export function StationAnnouncement() {
+  const { snapshot } = useStudent();
+  const { t } = useLocale();
+  const text = snapshot?.queue.announcement?.trim();
+  if (!text) return null;
+  return (
+    <aside
+      className={styles.announcement}
+      role="note"
+      aria-label={t("announcement.station")}
+    >
+      <Icon name="spark" size={16} />
+      <p>
+        <strong>{t("announcement.station")}</strong>
+        <span>{text}</span>
+      </p>
+    </aside>
+  );
+}

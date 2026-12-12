@@ -71,8 +71,9 @@ Final Integration authorization permits a focused M3 commit, feature-branch push
 
 Student-owned implementation for Issue #4: Home, My Ticket and AI Assistant.
 The current local branch includes origin/main through
-cec096e (PR #27), including the merged #16, Hosted E2E runner,
-Operations Agent, configured operating hours, team i18n and bilingual landing page. PR #16 was subsequently merged by the team;
+5db8f30 (PR #28), including the merged #16, Hosted E2E runner,
+Operations Agent, configured operating hours, team i18n, bilingual landing page
+and staff-approved station announcements. PR #16 was subsequently merged by the team;
 this local visual-review phase leaves that remote delivery unchanged.
 No student-authored changes to shared contracts, backend, database, lockfile or CI.
 The upstream translation coverage test now resolves literal keys against the

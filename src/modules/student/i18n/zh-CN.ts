@@ -70,6 +70,7 @@ export const zhCN = {
   "home.title": "快递取件",
   "home.subtitle": "查看排队进度，叫号后再到站。",
   station: "取件驿站",
+  "announcement.station": "站点公告",
   "status.open": "营业中",
   "status.closed": "已停止营业",
   "status.paused": "暂停取号",
