@@ -20,6 +20,8 @@ import { createMockStaffClient } from "./mock-client";
 import { Icon } from "./icons";
 import { useI18n } from "@/lib/i18n/context";
 import { LanguageToggle } from "@/lib/i18n/language-toggle";
+import { HomeLink } from "@/components/home-link";
+import Link from "next/link";
 import { OperationsPanel, OperationsPreview } from "./operations-panel";
 import {
   CurrentTicket,
@@ -96,7 +98,7 @@ const viewDefinitions = views;
 function Brand() {
   const { t } = useI18n();
   return (
-    <div className="pf-brand">
+    <Link href="/" className="pf-brand" title={t("Back to home")}>
       <span className="pf-brand-mark">
         <Icon name="box" size={25} />
       </span>
@@ -106,7 +108,7 @@ function Brand() {
         </strong>
         <small>{t("Staff Console")}</small>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -144,7 +146,10 @@ function StaffLogin({
   return (
     <main className="pf-login">
       <div className="pf-login-card">
-        <LanguageToggle className="pf-login-lang" />
+        <div className="pf-login-top">
+          <HomeLink />
+          <LanguageToggle />
+        </div>
         <Brand />
         <div className="pf-login-illustration" aria-hidden="true" />
         <h1>{t("Staff sign-in")}</h1>
@@ -936,6 +941,7 @@ function Dashboard({
             {t("Campus Parcel Service")}
           </span>
           <div>
+            <HomeLink />
             <LanguageToggle />
             <span className="pf-demo">
               <i />

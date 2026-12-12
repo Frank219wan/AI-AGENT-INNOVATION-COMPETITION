@@ -97,6 +97,8 @@
   border-right: 1px solid var(--pf-border);
 }
 .pf-brand {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   gap: 11px;
   align-items: center;
@@ -1124,8 +1126,14 @@
     padding-inline: 4px;
   }
 }
-.pf-login-card .pf-login-lang {
-  float: right;
-  width: auto;
+.pf-login-card .pf-login-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.pf-login-card .pf-login-top .pf-lang-toggle {
   justify-content: center;
+  width: auto;
 }

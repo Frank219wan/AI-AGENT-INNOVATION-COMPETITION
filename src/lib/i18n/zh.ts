@@ -16,6 +16,7 @@ const ui: Record<string, string> = {
   "ParcelFlow AI runs one shared queue for the campus parcel station. Students take a digital ticket and get notified when it is their turn; staff call, skip and complete tickets from one console.":
     "ParcelFlow AI 为校园包裹站提供统一的线上排队。学生领取电子号，轮到时会收到提醒；工作人员在同一个控制台里叫号、过号和完成取件。",
   "Choose your role": "选择你的身份",
+  "Back to home": "返回首页",
   "For students": "学生使用",
   "Student Space": "学生空间",
   "Get a queue ticket, follow your place in line live, or ask the Personal Collection Agent.":
