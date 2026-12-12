@@ -58,7 +58,8 @@ text and are not retranslated; fixed UI, proposal labels and controls update.
 Server station names and free-form server content remain authoritative. No
 locale field is invented for M2 and no synthetic reply is presented as Live.
 Live Agent ticket issuance now uses explicit student confirmation, server approval
-and the Agent issue route. Live Realtime subscriptions remain deferred.
+and the Agent issue route. Live mode subscribes to Supabase Realtime version hints
+(`subscribeQueueUpdates`) when the public URL/anon key are set; otherwise it polls.
 
 New tests check catalog/parameter parity, storage failure, plurals/time zones,
 Chinese deterministic Agent behavior, all six states, five widths in both
@@ -168,9 +169,8 @@ and conflict after simulated waits. These are Mock properties, not server approv
 
 Main now supplies a shared Realtime helper, server approval/executor primitives,
 and `POST /api/agent/consult` with a 10/minute browser limit.
-Live Realtime is not wired in this student runtime: its status explicitly says unavailable.
-The public URL/anonymous key and Hosted Realtime validation are still missing; do not infer
-that an available source helper proves a working subscription. M2 conversational
+Live mode now uses that helper for version hints only; every hint refetches HTTP state,
+and without the public URL/anonymous key the status says Realtime unavailable. M2 conversational
 HTTP consultation is now called from Live student mode after browser-session
 bootstrap. The student client sends only station ID, message and locale; it
 validates the response and translates the known deterministic advice and warnings.

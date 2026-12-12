@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 // Render only the formatting used by Agent replies. React escapes all model
 // text; links, raw HTML, and other Markdown syntax remain plain text.
@@ -51,7 +51,15 @@ export function AssistantMarkdown({ text }: { text: string }) {
       !/^(#{1,3}|\s*[-*])\s+/.test(lines[index])
     ) {
       if (paragraph.length) paragraph.push(<br key={`break-${index}`} />);
-      paragraph.push(...inline(lines[index]));
+      // One keyed fragment per line: inline() keys restart at 0 on every line,
+      // and duplicate sibling keys made React repeat bold text on each refresh.
+      paragraph.push(<Fragment key={index}>{inline(lines[index])}</Fragment>);
+      index++;
+    }
+    // A bare marker such as "### " matches neither a heading nor a paragraph;
+    // keep it as text so the loop always advances.
+    if (index === start) {
+      paragraph.push(lines[index]);
       index++;
     }
     blocks.push(<p key={start}>{paragraph}</p>);
