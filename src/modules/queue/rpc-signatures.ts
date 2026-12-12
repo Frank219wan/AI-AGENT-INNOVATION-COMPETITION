@@ -49,6 +49,11 @@ export const RPC_SIGNATURES = {
     "p_close_time",
     "p_expected_version",
   ],
+  staff_set_no_show_timeout: [
+    "p_auth_user_id",
+    "p_seconds",
+    "p_expected_version",
+  ],
   issue_ticket_with_approval_hex: [
     "p_station_id",
     "p_browser_digest_hex",

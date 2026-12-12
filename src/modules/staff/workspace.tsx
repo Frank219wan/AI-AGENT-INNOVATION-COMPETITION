@@ -403,18 +403,111 @@ function HoursSettings({
   );
 }
 
+function noShowSecondsOf(snapshot: StaffQueueSnapshot) {
+  return (
+    snapshot.noShowTimeoutSeconds ??
+    COMPETITION_RULES.queue.noShowTimeoutSeconds
+  );
+}
+
+function NoShowSettings({
+  snapshot,
+  busy,
+  onSaveNoShow,
+}: {
+  snapshot: StaffQueueSnapshot;
+  busy: boolean;
+  onSaveNoShow: (seconds: number, version: number) => void;
+}) {
+  const { noShowTimeoutMinSeconds: min, noShowTimeoutMaxSeconds: max } =
+    COMPETITION_RULES.queue;
+  const current = noShowSecondsOf(snapshot);
+  const [edit, setEdit] = useState<{ value: string; version: number } | null>(
+    null,
+  );
+  const value = edit?.value ?? String(current);
+  const seconds = Number(value);
+  const invalid =
+    value.trim() === "" ||
+    !Number.isInteger(seconds) ||
+    seconds < min ||
+    seconds > max;
+  const unchanged = !invalid && seconds === current;
+  const serving = Boolean(snapshot.current);
+  const { t } = useI18n();
+  return (
+    <form
+      className="pf-form pf-hours-form"
+      aria-label={t("No-show wait")}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (invalid || unchanged) return;
+        onSaveNoShow(seconds, edit?.version ?? snapshot.version);
+        setEdit(null);
+      }}
+    >
+      <h3>{t("No-show wait")}</h3>
+      <div className="pf-hours-row">
+        <label>
+          {t("Seconds before staff can skip ({min}–{max})", { min, max })}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={min}
+            max={max}
+            step={1}
+            required
+            value={value}
+            onChange={(e) =>
+              setEdit({
+                value: e.target.value,
+                version: edit?.version ?? snapshot.version,
+              })
+            }
+          />
+        </label>
+      </div>
+      {invalid ? (
+        <p role="alert">
+          {t("Enter a whole number from {min} to {max}.", { min, max })}
+        </p>
+      ) : serving ? (
+        <p>
+          {t(
+            "Complete or skip the ticket being served before changing the no-show wait.",
+          )}
+        </p>
+      ) : (
+        <p>
+          {t(
+            "Applies from the next call. Staff can skip a called ticket only after this wait.",
+          )}
+        </p>
+      )}
+      <button
+        className="pf-btn pf-primary"
+        disabled={busy || invalid || unchanged || serving}
+      >
+        {t("Save no-show wait")}
+      </button>
+    </form>
+  );
+}
+
 function StationSettings({
   snapshot,
   busy,
   editable,
   onSave,
   onSaveHours,
+  onSaveNoShow,
 }: {
   snapshot: StaffQueueSnapshot;
   busy: boolean;
   editable: boolean;
   onSave: (name: string, version: number) => void;
   onSaveHours: (open: string, close: string, version: number) => void;
+  onSaveNoShow: (seconds: number, version: number) => void;
 }) {
   const [edit, setEdit] = useState<{ name: string; version: number } | null>(
     null,
@@ -465,13 +558,22 @@ function StationSettings({
         </p>
       )}
       {snapshot.role === "manager" ? (
-        <HoursSettings
-          snapshot={snapshot}
-          busy={busy}
-          onSaveHours={onSaveHours}
-        />
+        <>
+          <HoursSettings
+            snapshot={snapshot}
+            busy={busy}
+            onSaveHours={onSaveHours}
+          />
+          <NoShowSettings
+            snapshot={snapshot}
+            busy={busy}
+            onSaveNoShow={onSaveNoShow}
+          />
+        </>
       ) : (
-        <p>{t("A manager can change the operating hours.")}</p>
+        <p>
+          {t("A manager can change the operating hours and the no-show wait.")}
+        </p>
       )}
       <div className="pf-settings-policy">
         <h3>
@@ -491,7 +593,7 @@ function StationSettings({
             <dt>{t("No-show threshold")}</dt>
             <dd>
               {t("{seconds} seconds", {
-                seconds: COMPETITION_RULES.queue.noShowTimeoutSeconds,
+                seconds: noShowSecondsOf(snapshot),
               })}
             </dd>
           </div>
@@ -1163,6 +1265,13 @@ function Dashboard({
                     void run(
                       () => client.setHours({ open, close, expectedVersion }),
                       `Operating hours saved: ${open}–${close} daily.`,
+                    )
+                  }
+                  onSaveNoShow={(seconds, expectedVersion) =>
+                    void run(
+                      () =>
+                        client.setNoShowTimeout({ seconds, expectedVersion }),
+                      `No-show wait saved: ${seconds} seconds.`,
                     )
                   }
                 />
