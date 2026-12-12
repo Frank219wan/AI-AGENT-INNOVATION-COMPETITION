@@ -42,15 +42,15 @@ The QA part is 4 slides and about 2 minutes, placed after the live demo and befo
 
 Every number on the slides comes from a file in this repository, so a judge can check it.
 
-| Number | What it means | Source file |
-| --- | --- | --- |
-| 43 / 43 | Live checks passed on Vercel, 12 Dec | docs/qa/evidence/2026-12-12-live-vercel.md |
-| 80 | QA unit tests added by M6 (30 rules and safety, 50 demo fixtures) | tests/unit/qa-rules-and-safety.test.ts, tests/unit/qa-demo-fixtures.test.ts |
-| 18 / 18 | Database tests passed, locally and in CI | .github/workflows/db-tests.yml, CI job local-postgres |
-| 3 | Automatic checks on every pull request | PR #15 checks tab |
-| 6 | Findings logged (F1 to F6) | docs/qa/EVIDENCE_REGISTER.md |
-| 6 | Demo scenarios generated (quiet to after closing) | scripts/qa/generate_demo_fixtures.py |
-| 180 s | No-show wait before a ticket is skipped | docs/BUSINESS_RULES.md v1.3 |
+| Number  | What it means                                                     | Source file                                                                 |
+| ------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 43 / 43 | Live checks passed on Vercel, 12 Dec                              | docs/qa/evidence/2026-12-12-live-vercel.md                                  |
+| 80      | QA unit tests added by M6 (30 rules and safety, 50 demo fixtures) | tests/unit/qa-rules-and-safety.test.ts, tests/unit/qa-demo-fixtures.test.ts |
+| 18 / 18 | Database tests passed, locally and in CI                          | .github/workflows/db-tests.yml, CI job local-postgres                       |
+| 3       | Automatic checks on every pull request                            | PR #15 checks tab                                                           |
+| 6       | Findings logged (F1 to F6)                                        | docs/qa/EVIDENCE_REGISTER.md                                                |
+| 6       | Demo scenarios generated (quiet to after closing)                 | scripts/qa/generate_demo_fixtures.py                                        |
+| 180 s   | No-show wait before a ticket is skipped                           | docs/BUSINESS_RULES.md v1.3                                                 |
 
 The 5 PM closing check runs on 12 Dec at 4:56 PM. If it passes, slide 2 can say "tickets expire at closing, verified live".
 
