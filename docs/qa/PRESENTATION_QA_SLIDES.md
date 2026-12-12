@@ -52,7 +52,7 @@ Every number on the slides comes from a file in this repository, so a judge can 
 | 6       | Demo scenarios generated (quiet to after closing)                 | scripts/qa/generate_demo_fixtures.py                                        |
 | 180 s   | No-show wait before a ticket is skipped                           | docs/BUSINESS_RULES.md v1.3                                                 |
 
-The 5 PM closing check runs on 12 Dec at 4:56 PM. If it passes, slide 2 can say "tickets expire at closing, verified live".
+The 5 PM closing check passed on 12 Dec (9/9): waiting tickets expired at 17:00:00 and new tickets were refused. Slide 2 can say "tickets expire at closing, verified live".
 
 ## Likely judge questions
 
@@ -64,7 +64,7 @@ The 5 PM closing check runs on 12 Dec at 4:56 PM. If it passes, slide 2 can say 
 
 ## Before 16 Dec
 
-- [ ] Add the 5 PM closing check result to slide 2
+- [x] Add the 5 PM closing check result to slide 2 (9/9 PASS)
 - [ ] Take the staff dashboard screenshot for slide 2, with no email or password visible
 - [ ] Take the green checks screenshot from PR #15 for slide 3
 - [ ] Ask the issue owners which of F1 to F6 are fixed, and fill the status column on slide 4

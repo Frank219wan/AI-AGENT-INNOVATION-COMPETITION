@@ -97,8 +97,26 @@ Final state: open, 0 waiting, none called, no announcement; counts completed 1, 
 | F4  | Personal Agent answer to "When should I pick up?" was a summary of the queue snapshot rather than a direct recommendation, and in Chinese for an English question (the browser language was set to Chinese at the time).                                                                                                               | Low                    | M2      |
 | F5  | Demo staff and manager passwords were shared in the group chat in plain text. Fine for synthetic demo accounts; change them after the competition.                                                                                                                                                                                     | Low                    | M1      |
 
-## 5. Not covered today
+## 5. 17:00 closing check
+
+Run from the browser panel with same-origin requests and the manager session. Times are MYT.
+
+| Time (MYT) | Check                                                            | HTTP | Code           | Result |
+| ---------- | ---------------------------------------------------------------- | ---- | -------------- | ------ |
+| 16:56:31   | Staff queue before closing: open, 1 waiting (A009)               | 200  |                | PASS   |
+| 16:58:00   | Issue student ticket A010, 1 person ahead                        | 201  |                | PASS   |
+| 16:58:20   | `GET /api/tickets/me` shows A010 waiting                         | 200  |                | PASS   |
+| 16:58:25   | Private link shows A010 waiting                                  | 200  |                | PASS   |
+| 17:00:00   | A009 and A010 move to `expired` (server time 17:00:00.83)        |      |                | PASS   |
+| 17:00:22   | `GET /api/tickets/me` after closing                              | 404  | NOT_FOUND      | PASS   |
+| 17:00:22   | Private link shows A010 `expired`, `peopleAhead: null`           | 200  |                | PASS   |
+| 17:00:22   | `POST /api/tickets` after closing                                | 409  | STATION_CLOSED | PASS   |
+| 17:00:22   | Staff queue: `closed`, 0 waiting, none called, A009/A010 expired | 200  |                | PASS   |
+
+Result: 9/9 PASS. Waiting tickets expire at 17:00 on the live site and new tickets are refused. A009 was a ticket someone else issued at 16:11; it expired with A010 as expected.
+
+## 6. Not covered today
 
 - UI clicks for the staff console (this run used the same APIs the UI calls).
-- 17:00 expiry on the live site (E2E-09), 20/50 concurrent issues on the live site (HTTP-15), rate limit (HTTP-12), cross-browser approval (APR-07).
+- 20/50 concurrent issues on the live site (HTTP-15), rate limit (HTTP-12), cross-browser approval (APR-07).
 - Non-manager 403 on hours and no-show settings.
