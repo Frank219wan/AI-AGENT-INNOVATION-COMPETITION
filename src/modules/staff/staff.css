@@ -1137,3 +1137,21 @@
   justify-content: center;
   width: auto;
 }
+.pf-live-announcement {
+  border-bottom: 1px solid var(--pf-border);
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+}
+.pf-live-meta {
+  margin-top: 5px;
+  color: var(--pf-muted);
+}
+.pf-live-announcement blockquote {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px solid #eed6bf;
+  border-radius: 8px;
+  background: #fff6e9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

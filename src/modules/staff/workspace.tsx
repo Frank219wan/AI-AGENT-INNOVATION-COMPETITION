@@ -12,7 +12,10 @@ import { COMPETITION_RULES } from "@/lib/business-rules";
 import { subscribeQueueUpdates } from "@/lib/realtime/queue-updates";
 import { createLiveStaffClient } from "./live-client";
 import { getStaffAuth } from "./staff-auth";
-import type { Announcement } from "@/lib/contracts/approvals";
+import type {
+  Announcement,
+  CurrentAnnouncement,
+} from "@/lib/contracts/approvals";
 import type { StaffAction, StaffQueueSnapshot } from "@/lib/contracts/queue";
 import { getStaffOperationsReport } from "@/modules/operations-agent/staff-report";
 import { StaffClientError, type StaffClient, type StaffRole } from "./client";
@@ -41,7 +44,8 @@ type Confirmation =
       stationName: string;
       operatingDate: string;
       version: number;
-    };
+    }
+  | { type: "withdraw"; announcementId: string; text: string };
 const views = [
   {
     id: "overview",
@@ -68,6 +72,7 @@ const titles = {
   pause: "Pause ticket issuance?",
   complete: "Confirm parcel pickup",
   announcement: "Review announcement",
+  withdraw: "Withdraw announcement?",
 };
 const { timezone } = COMPETITION_RULES.station;
 // Business Rules v1.2: a manager sets one daily window. Older servers omit it,
@@ -279,6 +284,16 @@ function ConfirmDialog({
             <blockquote>{confirmation.text}</blockquote>
           </>
         )}
+        {confirmation.type === "withdraw" && (
+          <>
+            <p>
+              {t(
+                "Students will stop seeing this announcement. Nothing replaces it.",
+              )}
+            </p>
+            <blockquote>{confirmation.text}</blockquote>
+          </>
+        )}
         <div className="pf-form-actions">
           <button className="pf-btn" type="button" onClick={onClose}>
             {t("Cancel")}
@@ -293,7 +308,9 @@ function ConfirmDialog({
               ? t("Pause issuance")
               : confirmation.type === "complete"
                 ? t("Confirm pickup")
-                : t("Approve and publish")}
+                : confirmation.type === "withdraw"
+                  ? t("Withdraw")
+                  : t("Approve and publish")}
           </button>
         </div>
       </form>
@@ -611,6 +628,8 @@ function Dashboard({
   );
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [published, setPublished] = useState<Announcement[]>([]);
+  const [liveAnnouncement, setLiveAnnouncement] =
+    useState<CurrentAnnouncement | null>(null);
   const writing = useRef(false);
   const generation = useRef(0);
   const requestRefresh = useRef<() => void>(() => {});
@@ -698,6 +717,25 @@ function Dashboard({
       unsubscribe?.();
     };
   }, [client, demo, onSessionExpired]);
+
+  // Every publish or withdrawal bumps the station version, so re-read the live
+  // announcement whenever the version changes (also after a page reload).
+  const stationVersion = snapshot?.version;
+  useEffect(() => {
+    if (stationVersion === undefined) return;
+    let active = true;
+    client
+      .currentAnnouncement()
+      .then((next) => {
+        if (active) setLiveAnnouncement(next);
+      })
+      .catch(() => {
+        // Non-fatal: the queue stays usable if this read fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, stationVersion]);
 
   const now = snapshot
     ? Date.parse(snapshot.asOf) + (demo ? 0 : Math.max(0, clock - observedAt))
@@ -826,8 +864,21 @@ function Dashboard({
   function confirm(reason: string) {
     if (!confirmation) return;
     setConfirmation(null);
-    if (writesBlocked || (confirmation.type !== "announcement" && !hoursOpen))
+    if (
+      writesBlocked ||
+      (confirmation.type !== "announcement" &&
+        confirmation.type !== "withdraw" &&
+        !hoursOpen)
+    )
       return;
+    if (confirmation.type === "withdraw") {
+      const { announcementId } = confirmation;
+      void run(async () => {
+        await client.withdraw(announcementId);
+        setLiveAnnouncement(null);
+      }, "Announcement withdrawn. Students no longer see it.");
+      return;
+    }
     if (confirmation.type === "pause") {
       void run(
         () =>
@@ -1080,6 +1131,14 @@ function Dashboard({
                   demo={demo}
                   busy={writesBlocked}
                   published={published}
+                  live={liveAnnouncement}
+                  onWithdraw={(item) =>
+                    setConfirmation({
+                      type: "withdraw",
+                      announcementId: item.id,
+                      text: item.text,
+                    })
+                  }
                   onReview={(text) =>
                     setConfirmation({
                       type: "announcement",
@@ -1128,7 +1187,9 @@ function Dashboard({
           confirmation={confirmation}
           blocked={
             writesBlocked ||
-            (confirmation.type !== "announcement" && !hoursOpen)
+            (confirmation.type !== "announcement" &&
+              confirmation.type !== "withdraw" &&
+              !hoursOpen)
           }
           onClose={() => setConfirmation(null)}
           onConfirm={confirm}

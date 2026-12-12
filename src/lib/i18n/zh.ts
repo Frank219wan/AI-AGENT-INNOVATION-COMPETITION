@@ -496,6 +496,20 @@ const ui: Record<string, string> = {
   "View operations": "查看运营分析",
   "Announcement draft": "公告草稿",
   "Station announcement": "站点公告",
+  "Live announcement": "当前公告",
+  "Published {time}": "发布于 {time}",
+  "Students see it today": "学生今天可见",
+  "Hidden from students (published on an earlier day)":
+    "学生看不到（不是今天发布的）",
+  "No announcement is live. Students see none.":
+    "目前没有公告，学生端不显示公告。",
+  Edit: "编辑",
+  Withdraw: "撤回",
+  "Withdraw announcement?": "撤回公告？",
+  "Students will stop seeing this announcement. Nothing replaces it.":
+    "学生将不再看到这条公告，也不会有新公告替代。",
+  "Announcement withdrawn. Students no longer see it.":
+    "公告已撤回，学生端不再显示。",
   "Review the exact text before publishing it to the station.":
     "发布到站点前，请核对公告原文。",
   "Announcement text": "公告内容",
@@ -727,6 +741,7 @@ const runtime: Record<string, string> = {
     "批准已过期，请重新审核文本。",
   "Enter a station display name.": "请输入站点显示名称。",
   "Station not found.": "找不到站点。",
+  "Announcement not found": "找不到这条公告。",
   "The next ticket is no longer available. Review the queue.":
     "下一个号码已不可用，请查看队列。",
   "The queue changed. Review the refreshed state and try again.":
