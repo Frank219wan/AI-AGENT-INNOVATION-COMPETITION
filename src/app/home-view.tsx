@@ -89,9 +89,6 @@ export function HomeView({ status }: { status: StationStatus | null }) {
             className={`${styles.entry} ${styles.student}`}
             data-testid="home-student-link"
           >
-            <span className={styles.entryArt}>
-              <HomeArt scene="student" />
-            </span>
             <span className={styles.entryRole}>{t("For students")}</span>
             <span className={styles.entryTitle}>{t("Student Space")}</span>
             <span className={styles.entryBody}>
@@ -99,8 +96,13 @@ export function HomeView({ status }: { status: StationStatus | null }) {
                 "Get a queue ticket, follow your place in line live, or ask the Personal Collection Agent.",
               )}
             </span>
-            <span className={styles.entryCta}>
-              {t("Open Student Space")} <span aria-hidden="true">→</span>
+            <span className={styles.entryBottom}>
+              <span className={styles.entryCta}>
+                {t("Open Student Space")} <span aria-hidden="true">→</span>
+              </span>
+              <span className={styles.entryArt}>
+                <HomeArt scene="student" />
+              </span>
             </span>
           </Link>
           <Link
@@ -108,9 +110,6 @@ export function HomeView({ status }: { status: StationStatus | null }) {
             className={`${styles.entry} ${styles.staff}`}
             data-testid="home-staff-link"
           >
-            <span className={styles.entryArt}>
-              <HomeArt scene="staff" />
-            </span>
             <span className={styles.entryRole}>{t("For station staff")}</span>
             <span className={styles.entryTitle}>{t("Staff Console")}</span>
             <span className={styles.entryBody}>
@@ -118,8 +117,13 @@ export function HomeView({ status }: { status: StationStatus | null }) {
                 "Call the next ticket, manage the queue and station hours, and review the Operations Agent's suggestions.",
               )}
             </span>
-            <span className={styles.entryCta}>
-              {t("Open Staff Console")} <span aria-hidden="true">→</span>
+            <span className={styles.entryBottom}>
+              <span className={styles.entryCta}>
+                {t("Open Staff Console")} <span aria-hidden="true">→</span>
+              </span>
+              <span className={styles.entryArt}>
+                <HomeArt scene="staff" />
+              </span>
             </span>
           </Link>
         </section>
