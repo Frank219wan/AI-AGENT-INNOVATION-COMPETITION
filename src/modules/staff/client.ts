@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type {
   Announcement,
   ApprovalHandle,
+  CurrentAnnouncement,
   announcementApprovalRequestSchema,
   publishAnnouncementRequestSchema,
 } from "@/lib/contracts/approvals";
@@ -37,6 +38,10 @@ interface QueueActions {
   publish(
     request: z.infer<typeof publishAnnouncementRequestSchema>,
   ): Promise<Announcement>;
+  // The live announcement, or null. Editing republishes through approve/publish.
+  currentAnnouncement(): Promise<CurrentAnnouncement | null>;
+  // Direct staff action confirmed in the console; no Agent tool can call it.
+  withdraw(announcementId: string): Promise<void>;
   // Manager only (Business Rules v1.2). Refused while unfinished tickets exist.
   setHours(request: StationHoursRequest): Promise<void>;
 }
