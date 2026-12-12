@@ -247,9 +247,38 @@
   }
 }
 @media (max-width: 40rem) {
+  /* On phones the art sits in its own grid column beside the button, so it
+     shrinks instead of sliding under the button when the label is long. */
+  .entry {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 0.25rem;
+    padding: 1.35rem 0.25rem 0.35rem 1.25rem;
+  }
+  .entry > :not(.entryArt, .entryCta) {
+    grid-column: 1 / -1;
+    margin-right: 1.35rem;
+  }
+  .entryCta {
+    grid-row: 4;
+    grid-column: 1;
+    align-self: end;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
   .entryArt {
-    width: 7.5rem;
-    right: 0.25rem;
+    position: relative;
+    right: auto;
+    bottom: auto;
+    grid-row: 4;
+    grid-column: 2;
+    align-self: end;
+    justify-self: end;
+    width: 100%;
+    max-width: 7.5rem;
   }
   .entryBody {
     max-width: 26ch;
