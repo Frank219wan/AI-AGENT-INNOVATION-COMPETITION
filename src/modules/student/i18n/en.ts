@@ -56,6 +56,7 @@ export const en = {
   "connection.demo": "Demo updates connected",
   "connection.demo.offline": "Demo updates disconnected",
   "connection.http": "HTTP updates · Realtime unavailable",
+  "connection.realtime": "Realtime connected",
   "connection.offline":
     "Connection interrupted. Data may be stale. Visible ticket pages refresh every 10 seconds.",
   "connection.live":

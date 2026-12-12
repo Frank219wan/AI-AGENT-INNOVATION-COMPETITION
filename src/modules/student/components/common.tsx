@@ -27,7 +27,9 @@ export function Freshness() {
               ? connected
                 ? "connection.demo"
                 : "connection.demo.offline"
-              : "connection.http",
+              : connected
+                ? "connection.realtime"
+                : "connection.http",
           )}
         </span>
         {snapshot && (

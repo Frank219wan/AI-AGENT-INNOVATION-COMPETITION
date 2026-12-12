@@ -11,6 +11,7 @@ import {
 import { translateMessage } from "@/lib/i18n/translate";
 import { formatTime, translate } from "../i18n/core";
 import { isOpen, stationDate } from "../utilities/time";
+import { subscribeQueueUpdates } from "@/lib/realtime/queue-updates";
 import { LiveStudentApi } from "./live-api";
 import { StudentSync, type StudentRealtime } from "./realtime";
 import {
@@ -52,7 +53,25 @@ export function createLiveRuntime(): StudentRuntime {
       listener({ kind: "connection", connected: false });
       const online = () => listener({ kind: "hint", version: 0 });
       window.addEventListener("online", online);
-      return () => window.removeEventListener("online", online);
+      // Supabase Realtime version hints (public station_realtime mirror only).
+      // StudentSync already refetches on connect, visibility and its own 10 s
+      // poll, so only a version change needs a hint here.
+      let stopRealtime = () => {};
+      try {
+        stopRealtime = subscribeQueueUpdates({
+          refetch: (reason) => {
+            if (reason === "version") online();
+          },
+          onConnectionChange: (connected) =>
+            listener({ kind: "connection", connected }),
+        });
+      } catch {
+        /* Public Supabase config missing: HTTP polling only. */
+      }
+      return () => {
+        stopRealtime();
+        window.removeEventListener("online", online);
+      };
     },
   };
   const sync = new StudentSync(api, events, clock, {
